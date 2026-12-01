@@ -132,6 +132,7 @@ class JobState:
         self.sent: dict[str, dict] = {}
         self.pending: dict[str, dict] = {}  # baraj geçmiş ama günlük limit yüzünden henüz gönderilmemiş
         self.cursor: int = 0               # Word sırasında kaldığı arama linki
+        self.cv_counter: int = 0           # son gönderilen ilana özel CV'nin numarası (cv-alperen-<N>-simsek.pdf)
         self._load()
         self._rebuild_title_index()
 
@@ -159,6 +160,7 @@ class JobState:
                 self.sent = dict(data.get("sent", {}))
                 self.pending = dict(data.get("pending", {}))
                 self.cursor = int(data.get("cursor", 0))
+                self.cv_counter = int(data.get("cv_counter", 0))
                 return
             except Exception as e:
                 print(f"⚠️ {self.path} okunamadı ({e}); eski dosyalardan yeniden kuruluyor.")
@@ -255,8 +257,13 @@ class JobState:
         if any(removed):
             print(f"🧹 Hafıza temizlendi: {removed[0]} eski URL, {removed[1]} eski gönderim silindi.")
 
+    def next_cv_number(self) -> int:
+        """Bir sonraki CV numarası (1, 2, 3...). Numara hafızayla birlikte kaydedilir, günler arası artmaya devam eder."""
+        self.cv_counter += 1
+        return self.cv_counter
+
     def save(self):
-        data = {"version": 3, "cursor": self.cursor, "seen": self.seen, "sent": self.sent, "pending": self.pending}
+        data = {"version": 3, "cursor": self.cursor, "cv_counter": self.cv_counter, "seen": self.seen, "sent": self.sent, "pending": self.pending}
         raw = json.dumps(data, ensure_ascii=False, indent=0, sort_keys=True).encode("utf-8")
         target = self.path
         if STATE_KEY:

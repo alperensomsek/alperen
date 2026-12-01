@@ -24,6 +24,7 @@ MAX_YEARS_EXPERIENCE = 3       # İlan bundan fazla yıl tecrübe istiyorsa elen
 DAILY_SEND_LIMIT = int(os.getenv("DAILY_SEND_LIMIT", "0"))  # 0 = sınırsız: barajı geçen HER ilan gönderilir
 PENDING_TTL_DAYS = 7           # Limit yüzünden gönderilemeyen ilanlar kaç gün kuyrukta bekler
 WRITE_COVER_LETTERS = _env_bool("WRITE_COVER_LETTERS", True)
+WRITE_TAILORED_CV = _env_bool("WRITE_TAILORED_CV", True)  # her ilana özel CV (cv-alperen-<N>-simsek.pdf)
 
 # ==========================================
 # 🌐 TARAYICI (Cloudflare için gerçek Chrome + görünür pencere)

@@ -31,6 +31,7 @@ from company_sites import COMPANY_BY_URL, COMPANY_CAREER_SITES
 from config import (BROWSER_CHANNEL, BROWSER_PROFILE_DIR, BROWSER_WINDOW, COMPANY_MAX_PAGES, DISABLED_SITES,
                     HEADLESS, LINKEDIN_MAX_PAGES, MAX_JOBS_PER_SITE, MAX_PAGES, REQUEST_DELAY,
                     STOP_AFTER_SEEN_PAGES)
+from location_filter import card_wrong_city
 from state import canonical_url
 
 
@@ -735,7 +736,7 @@ class JobScraper:
         self.max_per_page = max_per_page
         self.use_cursor = use_cursor and not folders and not sites
         self.stats = defaultdict(lambda: {"pages": 0, "cards": 0, "new": 0, "prefiltered": 0, "jobs": 0,
-                                          "card_only": 0, "blocked": 0, "errors": 0, "abroad": 0})
+                                          "card_only": 0, "blocked": 0, "errors": 0, "abroad": 0, "city": 0})
         self.blocked_streak = defaultdict(int)
         self.stopped_early = False
         self.plan = self._build_plan(folders, sites)
@@ -937,12 +938,15 @@ class JobScraper:
             elif is_company and card_abroad(cand.get("card", "")):
                 st["abroad"] += 1  # kariyer sayfası dünya geneli ilan gösteriyor: detayı açmadan geç
                 self.state.mark_seen(cand["url"])
+            elif card_wrong_city(cand.get("card", "")):
+                st["city"] += 1  # kart Varşova dışı bir şehir gösteriyor (remote değil): detayı açmadan geç
+                self.state.mark_seen(cand["url"])
             else:
                 fresh.append(cand)
         if self.max_per_page:
             fresh = fresh[: self.max_per_page]
         st["new"] += len(fresh)
-        print(f"      📍 [{label}] {len(candidates)} yeni ilan, {len(candidates) - len(fresh)} başlıktan/konumdan "
+        print(f"      📍 [{label}] {len(candidates)} yeni ilan, {len(candidates) - len(fresh)} başlıktan/şehirden "
               f"elendi, {len(fresh)} incelenecek.")
 
         for cand in fresh:
@@ -979,6 +983,8 @@ class JobScraper:
             if detail:
                 st["card_only" if detail.get("card_only") else "jobs"] += 1
                 detail.setdefault("url", cand["url"])
+                if cand.get("card") and not detail.get("card_only"):
+                    detail["card"] = cand["card"][:600]  # şehir filtresi kart konumunu da kullanır
                 detail.update({"id": canonical_url(cand["url"]), "site": label,
                                "source_site": f"{folder.upper()} - {label.upper()}"})
                 yield detail
@@ -1028,8 +1034,8 @@ class JobScraper:
     def print_health_report(self):
         print("\n📊 SİTE SAĞLIK RAPORU")
         print(f"   {'site':<20}{'sayfa':>6}{'kart':>6}{'yeni':>6}{'elendi':>7}{'yurtdışı':>9}{'detay':>7}"
-              f"{'kart-only':>10}{'engel':>6}{'hata':>5}")
+              f"{'şehir':>6}{'kart-only':>10}{'engel':>6}{'hata':>5}")
         for label, s in sorted(self.stats.items()):
             flag = "  ❌ ilan linki yok" if s["cards"] == 0 else ""
             print(f"   {label[:19]:<20}{s['pages']:>6}{s['cards']:>6}{s['new']:>6}{s['prefiltered']:>7}"
-                  f"{s['abroad']:>9}{s['jobs']:>7}{s['card_only']:>10}{s['blocked']:>6}{s['errors']:>5}{flag}")
+                  f"{s['abroad']:>9}{s['jobs']:>7}{s['city']:>6}{s['card_only']:>10}{s['blocked']:>6}{s['errors']:>5}{flag}")

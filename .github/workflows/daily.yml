@@ -40,7 +40,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          sudo apt-get install -y -qq xvfb fonts-dejavu-core > /dev/null
+          sudo apt-get install -y -qq xvfb fonts-dejavu-core fonts-liberation > /dev/null  # Liberation Sans = Arial ölçüleri (CV)
           command -v google-chrome || python -m patchright install --with-deps chrome
 
       - name: Cache AI model and browser profile
@@ -60,6 +60,7 @@ jobs:
           CANDIDATE_EMAIL: ${{ secrets.CANDIDATE_EMAIL }}
           CANDIDATE_PHONE: ${{ secrets.CANDIDATE_PHONE }}
           CANDIDATE_LINKEDIN: ${{ secrets.CANDIDATE_LINKEDIN }}
+          CANDIDATE_LOCATION: ${{ secrets.CANDIDATE_LOCATION }}
           PYTHONUNBUFFERED: '1'
           HF_HUB_DISABLE_SYMLINKS_WARNING: '1'
         # Chrome görünür modda (Cloudflare için) sanal ekranda çalışır. Tarama 240 dk'da durur,

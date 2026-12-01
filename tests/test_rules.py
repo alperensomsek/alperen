@@ -46,6 +46,7 @@ def test_rejected(a, title, desc):
     ("Customer Operations Specialist", "Fluent English required. Polish is a nice to have. Excel, SQL, Turkish."),
     ("Turkish Speaking Customer Support Specialist", "Native Turkish, fluent English. Excel."),
     ("Data Analyst", "SQL, Python, Power BI, Excel. 2+ years of experience."),
+    ("Automation Specialist", "Python, JavaScript, Jira, CI/CD. You will automate manual workflows."),
     ("QA Automation Engineer", "Python, Selenium, Playwright, Jira. You will react quickly to incidents."),
 ])
 def test_accepted(a, title, desc):
@@ -228,3 +229,135 @@ def test_company_sites_and_generic_links():
     assert not generic_job_link("https://jobs.sap.com/search/")
     assert card_abroad("Data Analyst\nBengaluru, India") and not card_abroad("Analyst\nWarsaw, Poland")
     assert in_poland({"location": "Warszawa, PL"}) and not in_poland({"location": "Dublin, IE", "description": "x"})
+
+
+# ---------------------------------------------------------------------------
+# Şehir filtresi: yalnızca Varşova ya da Polonya'dan uzaktan
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("job,rejected", [
+    ({"location": "Kraków, Lesser Poland, Poland"}, True),
+    ({"location": "Gdańsk, Pomorskie"}, True),
+    ({"city": "Wrocław", "location": ""}, True),
+    ({"location": "Dublin, IE"}, True),
+    ({"location": "Remote, Germany"}, True),
+    ({"location": "Poland", "description": "Location: Gdańsk, hybrid 3 days a week."}, True),
+    ({"city": "Warsaw / Remote", "description": "Join our team in Wrocław!"}, True),  # yer tutucu kanıt değil
+    ({"card": "Data Analyst\nACME\nKraków\nHybrid"}, True),
+    ({"location": "Warszawa, Mazowieckie"}, False),
+    ({"location": "Warsaw | Kraków | Gdańsk"}, False),                                 # çok şehirli, Varşova dahil
+    ({"location": "Remote"}, False),
+    ({"location": "Zdalnie"}, False),
+    ({"location": "Virtual"}, False),
+    ({"location": "Kraków / Remote"}, False),                                          # uzaktan seçeneği var
+    ({"location": "Poland", "description": "This is a fully remote role."}, False),
+    ({"description": "We have offices in Warsaw and Kraków."}, False),
+    ({"card": "Turkish Specialist for the Turkey market"}, False),                     # pazar adı konum değil
+    ({"description": "Nothing about location here."}, False),                          # kanıt yok: elenmez
+])
+def test_location_filter(job, rejected):
+    from location_filter import location_reject
+    assert bool(location_reject(job)) == rejected
+
+
+def test_location_filter_in_analyzer(a):
+    r = a.evaluate_job({"title": "Junior Compliance Analyst", "location": "Kraków, Poland",
+                        "description": ENG + "Compliance, audit, Excel, SQL.", "company": "X"})
+    assert r["match_score"] == 0 and "City" in r["reason"]
+    r = a.evaluate_job({"title": "Junior Compliance Analyst", "location": "Warszawa, Poland",
+                        "description": ENG + "Compliance, audit, Excel, SQL.", "company": "X"})
+    assert r["match_score"] >= MIN_MATCH_SCORE
+
+
+def test_card_prefilter():
+    from location_filter import card_wrong_city
+    assert card_wrong_city("Analyst\nACME\nGdańsk")
+    assert not card_wrong_city("Analyst\nACME\nWarszawa, Gdańsk")
+    assert not card_wrong_city("Analyst\nACME\nRemote")
+    assert not card_wrong_city("Analyst\nACME\nIstanbul market")   # yurt dışı adı kartta ret sebebi değil
+
+
+# ---------------------------------------------------------------------------
+# İlana özel CV
+# ---------------------------------------------------------------------------
+CV_JOBS = [
+    {"title": "Junior Compliance Analyst (k/m)", "company": "Revolut",
+     "description": "Analyse large datasets with SQL and Python to identify recurring risk patterns. Monitor "
+                    "compliance KPIs, support audits, Power BI reporting. Automate manual review processes."},
+    {"title": "Turkish Speaking Customer Operations Specialist", "company": "Booking",
+     "description": "Native Turkish and fluent English. Improve service quality and processes. Excel, SAP, Tableau."},
+    {"title": "Python Automation Developer", "company": "", "description": "Python, JavaScript, AI tools, "
+     "Docker, Kubernetes, AWS. Build automation tools and workflows."},
+]
+
+
+@pytest.mark.parametrize("job", CV_JOBS)
+def test_cv_keeps_everything_and_adds_nothing(job):
+    from cv_builder import build_cv, cv_text, verify_cv
+    cv = build_cv(job, ["python", "sql"])
+    assert verify_cv(cv) == []
+    text = cv_text(cv).lower()
+    for invented in ["tableau", "sap", "docker", "kubernetes", "aws", "kpi"]:   # ilanda var, CV'de yok
+        assert not re.search(rf"\b{invented}\b", text), invented
+
+
+def test_cv_is_tailored():
+    from cv_builder import build_cv, cv_text
+    comp = build_cv(CV_JOBS[0])
+    assert "compliance experience" in comp["summary"] and "audit errors" in comp["summary"]
+    assert "EMEA/US marketplace regulations" in comp["summary"]
+    # ilanı kopyalamaz: pozisyon/şirket adı ve ilan cümleleri CV metninde yok, ama PDF meta verisinde var
+    text = cv_text(comp)
+    assert "Junior Compliance Analyst" not in text and "Revolut" not in text
+    assert "Monitor compliance KPIs" not in text and "Junior Compliance Analyst" in comp["keywords"]
+    tr = build_cv(CV_JOBS[1])
+    assert "Native Turkish" in tr["summary"] and "improve processes and service quality" in tr["summary"]
+    assert not re.search(r"[çğışöüÇĞİŞÖÜ]", cv_text(tr))                       # Türkçe ilanda da İngilizce CV
+    dev = build_cv(CV_JOBS[2])
+    assert dev["skills"][0][1][:2] == ["Python", "JavaScript"]                  # ilanda geçenler öne
+    assert sorted(dev["skills"][0][1]) == sorted(build_cv({})["skills"][0][1])  # hiçbiri silinmedi
+
+
+def test_cv_has_restored_facts():
+    from cv_builder import build_cv, cv_text
+    text = cv_text(build_cv(CV_JOBS[0]))
+    assert "EMEA/US marketplace regulations" in text and "SOP-based sessions" in text and "20+" in text
+    assert "collaborated with and mentored 20+" in text.lower()
+
+
+def test_cv_detects_fabrication():
+    from cv_builder import build_cv, verify_cv
+    cv = build_cv(CV_JOBS[0])
+    cv["summary"] += " Expert in Tableau."
+    cv["experience"][0]["bullets"] = cv["experience"][0]["bullets"][:2]
+    problems = verify_cv(cv)
+    assert any("tableau" in p for p in problems) and any("madde" in p or "rakam" in p for p in problems)
+
+
+def test_cv_pdf_name_and_single_page(tmp_path):
+    from pypdf import PdfReader
+    from cv_builder import build_cv, cv_filename, verify_cv_pdf, write_cv_pdf
+    assert cv_filename(1) == "cv-alperen-1-simsek.pdf" and cv_filename(12) == "cv-alperen-12-simsek.pdf"
+    for i, job in enumerate(CV_JOBS, 1):
+        path = write_cv_pdf(job, i, out_dir=str(tmp_path))
+        assert os.path.basename(path) == f"cv-alperen-{i}-simsek.pdf"
+        assert len(PdfReader(path).pages) == 1
+        assert verify_cv_pdf(path, build_cv(job)) == []
+
+
+def test_cv_counter_persists(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    s = JobState(path=str(tmp_path / "state.json"))
+    assert s.next_cv_number() == 1 and s.next_cv_number() == 2
+    s.save()
+    assert JobState(path=str(tmp_path / "state.json")).next_cv_number() == 3
+
+
+def test_profile_matches_new_cv():
+    import profile_data as P
+    joined = " ".join(P.EVIDENCE_FIRST)
+    assert "EMEA and US marketplace regulations" in joined and "SOP-based sessions" in joined   # geri eklendi
+    text = " ".join(P.EVIDENCE_FIRST + P.ACHIEVEMENTS + [P.SUMMARY, P.EDUCATION]).lower()
+    for gone in ["fastapi", "databricks", "etl", "90.96", "vizja"]:                 # yeni CV'de yok
+        assert gone not in text, gone
+    assert len(P.ACHIEVEMENTS) == len(P.EVIDENCE_FIRST) == len(P.EVIDENCE_SHORT) == len(P.EVIDENCE_TAGS) \
+        == len(P.ACHIEVEMENT_WEIGHTS)

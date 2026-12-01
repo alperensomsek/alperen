@@ -3,7 +3,7 @@
 Akış:
   1. title_prefilter()  -> sadece başlığa bakar; detay sayfası açılmadan önce
                            kesin uymayanları atar (zaman/kota tasarrufu).
-  2. hard_reject()      -> tam metin kuralları: dil, Lehçe şartı, tecrübe yılı,
+  2. hard_reject()      -> tam metin kuralları: şehir (Varşova/remote), dil, Lehçe şartı, tecrübe yılı,
                            istenmeyen teknoloji, staj, anti-bot sayfası.
   3. matcher.score()    -> çevrimdışı AI modeli + beceri karşılama oranı (matcher.py).
 """
@@ -12,6 +12,7 @@ from __future__ import annotations
 import re
 
 from config import BLACK_LIST_COMPANIES, MAX_YEARS_EXPERIENCE
+from location_filter import location_reject
 from matcher import JobMatcher
 
 # ---------------------------------------------------------------------------
@@ -128,6 +129,11 @@ class JobAnalyzer:
             return f"Blacklisted company ({job.get('company')})"
 
         reason = self.title_prefilter(title)
+        if reason:
+            return reason
+
+        # Şehir: yalnızca Varşova ya da Polonya'dan uzaktan (Kraków, Gdańsk... ofisli ilanlar elenir).
+        reason = location_reject(job)
         if reason:
             return reason
 

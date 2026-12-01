@@ -4,6 +4,7 @@
   python main.py --dry-run               # Telegram'a gönderme, hafızayı kaydetme (mektuplar yine yazılır)
   python main.py --folders turkish --max-minutes 10
   python main.py --send-only             # taramadan, kuyruktaki ilanları gönder
+  python main.py --no-cv                 # ilana özel CV üretme (yalnızca cover letter)
   python main.py --dump jobs.jsonl       # analiz edilen her ilanı dosyaya yaz (puan ayarı için)
 """
 from __future__ import annotations
@@ -14,8 +15,9 @@ import sys
 import time
 
 from analyzer import JobAnalyzer
+from location_filter import location_reject
 from config import (DAILY_SEND_LIMIT, MIN_MATCH_SCORE, PENDING_TTL_DAYS, RUN_TIME_BUDGET_MIN, SEEN_TTL_DAYS,
-                    SENT_TTL_DAYS, WRITE_COVER_LETTERS)
+                    SENT_TTL_DAYS, WRITE_COVER_LETTERS, WRITE_TAILORED_CV)
 from notifier import TelegramNotifier
 from scraper import ALL_JOB_LINKS, JobScraper
 from state import JobState
@@ -50,6 +52,7 @@ def parse_args():
     p.add_argument("--dry-run", action="store_true", help="Telegram'a gönderme, hafızayı kaydetme")
     p.add_argument("--send-only", action="store_true", help="Tarama yapma, sadece kuyruğu gönder")
     p.add_argument("--no-letters", action="store_true", help="Cover letter üretme")
+    p.add_argument("--no-cv", action="store_true", help="İlana özel CV üretme")
     p.add_argument("--dump", help="Analiz edilen ilanları JSONL olarak bu dosyaya yaz")
     return p.parse_args()
 
@@ -102,15 +105,22 @@ def send_pending(args, state, analyzer, notifier, counts):
         return
     todo = queue[: args.limit] if args.limit else queue
     print(f"\n📨 {len(queue)} uygun ilan kuyrukta; en iyi {len(todo)} tanesi gönderiliyor"
-          + (" (cover letter ile)" if not args.no_letters else "") + "...")
+          + (" (cover letter ile)" if not args.no_letters else "") + (" (ilana özel CV ile)" if not args.no_cv else "")
+          + "...")
     notifier.send_text(f"🤖 <b>ALgpt</b> — bugün {len(todo)} ilan"
-                       + (" + cover letter" if not args.no_letters else "")
+                       + (" + cover letter" if not args.no_letters else "") + (" + CV" if not args.no_cv else "")
                        + (f" (kuyrukta {len(queue) - len(todo)} tane daha)" if len(queue) > len(todo) else ""))
+    from cv_builder import write_cv_pdf
     from letters import write_letter_pdf
 
     for rank, (key, item) in enumerate(todo, 1):
         job, result = item["job"], item["result"]
         if state.is_sent(job["title"], job["company"]):
+            state.pop_pending(key)
+            continue
+        city_reason = location_reject(job)  # şehir filtresinden önce kuyruğa girmiş ilanlar
+        if city_reason:
+            print(f"   🏙️ Atlandı: {job['title'][:60]} — {city_reason}")
             state.pop_pending(key)
             continue
         letter = None
@@ -119,7 +129,16 @@ def send_pending(args, state, analyzer, notifier, counts):
                 letter = write_letter_pdf(job, result, analyzer.matcher)
             except Exception as e:
                 print(f"   ⚠️ Cover letter yazılamadı ({job['title']}): {e}")
-        if notifier.send_job(job, result, letter, rank=rank):
+        cv, cv_no = None, None
+        if not args.no_cv:
+            cv_no = state.next_cv_number()
+            try:
+                cv = write_cv_pdf(job, cv_no, result.get("matched_skills", []))
+            except Exception as e:
+                print(f"   ⚠️ CV yazılamadı ({job['title']}): {e}")
+                state.cv_counter -= 1
+                cv_no = None
+        if notifier.send_job(job, result, letter, rank=rank, cv_path=cv):
             counts["sent"] += 1
             state.mark_sent(job["title"], job["company"], job["url"])
             state.pop_pending(key)
@@ -127,6 +146,8 @@ def send_pending(args, state, analyzer, notifier, counts):
                 append_to_sent_log(job, result.get("match_score", 0))
         else:
             counts["send_failed"] += 1
+            if cv_no is not None and state.cv_counter == cv_no:
+                state.cv_counter -= 1  # gönderilemeyen CV'nin numarası boşa gitmesin
         time.sleep(1.1)  # Telegram: sohbet başına ~1 mesaj/sn
 
 
@@ -139,6 +160,8 @@ def main():
     print("=" * 60)
     if args.no_letters is False and not WRITE_COVER_LETTERS:
         args.no_letters = True
+    if args.no_cv is False and not WRITE_TAILORED_CV:
+        args.no_cv = True
 
     state = JobState(seen_ttl_days=SEEN_TTL_DAYS, sent_ttl_days=SENT_TTL_DAYS)
     state.prune(PENDING_TTL_DAYS)
