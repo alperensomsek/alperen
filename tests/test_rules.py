@@ -128,7 +128,7 @@ def test_cover_letter_and_caption(a, tmp_path):
     from letters import letter_text
     body = letter_text(L)
     assert "ALgpt" not in body and "/100" not in body                         # bot ve puan yok
-    assert "LinkedIn" in body and "Revolut" in body and body.rstrip().endswith("Alperen Simsek")
+    assert "LinkedIn" in body and "Revolut" in body and body.rstrip().endswith("Alperen Osman Simsek")
     assert " I " in body or body.count("I'm") or body.count("I am")         # birinci şahıs
     assert len(L["pairs"]) >= 2 and all(q in desc for q, _ in L["pairs"])   # ilandan birebir alıntı
     assert letter_filename(job) == "alperen-simsek-junior-compliance-analyst-letter.pdf"
@@ -304,24 +304,29 @@ def test_cv_is_tailored():
     from cv_builder import build_cv, cv_text
     comp = build_cv(CV_JOBS[0])
     assert "compliance experience" in comp["summary"] and "audit errors" in comp["summary"]
-    assert "EMEA/US marketplace regulations" in comp["summary"]
+    assert "1,000+ cases monthly" in comp["summary"] and "risk management" in comp["summary"]
     # ilanı kopyalamaz: pozisyon/şirket adı ve ilan cümleleri CV metninde yok, ama PDF meta verisinde var
     text = cv_text(comp)
     assert "Junior Compliance Analyst" not in text and "Revolut" not in text
     assert "Monitor compliance KPIs" not in text and "Junior Compliance Analyst" in comp["keywords"]
     tr = build_cv(CV_JOBS[1])
-    assert "Native Turkish" in tr["summary"] and "improve processes and service quality" in tr["summary"]
+    assert "Native Turkish" in tr["summary"] and "error rates by over 90%" in tr["summary"]
     assert not re.search(r"[çğışöüÇĞİŞÖÜ]", cv_text(tr))                       # Türkçe ilanda da İngilizce CV
     dev = build_cv(CV_JOBS[2])
     assert dev["skills"][0][1][:2] == ["Python", "JavaScript"]                  # ilanda geçenler öne
     assert sorted(dev["skills"][0][1]) == sorted(build_cv({})["skills"][0][1])  # hiçbiri silinmedi
 
 
-def test_cv_has_restored_facts():
+def test_cv_follows_new_cv():
+    """İlana özel CV, 4 Aralık CV'sinin içeriğine bağlı kalır; onaylı ek bilgiler yalnızca mektupta."""
     from cv_builder import build_cv, cv_text
-    text = cv_text(build_cv(CV_JOBS[0]))
-    assert "EMEA/US marketplace regulations" in text and "SOP-based sessions" in text and "20+" in text
-    assert "collaborated with and mentored 20+" in text.lower()
+    for job in CV_JOBS:
+        text = cv_text(build_cv(job))
+        for fact in ["5-10 minutes to 10-15 seconds", "1,000+ cases monthly", "400+ documents", "over 90%",
+                     "~2 h/week", "20+ service surveys", "GPA: 4.75/5.0", "used by 20+ peers", "Employee of the Month"]:
+            assert fact in text, fact
+        for gone in ["Kotlin", "Android Studio", "Ace of Spades", "8%", "marketplace regulations", "SOP-based"]:
+            assert gone not in text, gone
 
 
 def test_cv_detects_fabrication():
@@ -357,7 +362,7 @@ def test_profile_matches_new_cv():
     joined = " ".join(P.EVIDENCE_FIRST)
     assert "EMEA and US marketplace regulations" in joined and "SOP-based sessions" in joined   # geri eklendi
     text = " ".join(P.EVIDENCE_FIRST + P.ACHIEVEMENTS + [P.SUMMARY, P.EDUCATION]).lower()
-    for gone in ["fastapi", "databricks", "etl", "90.96", "vizja"]:                 # yeni CV'de yok
+    for gone in ["fastapi", "databricks", "etl", "90.96", "vizja", "kotlin", "ace of spades"]:  # yeni CV'de yok
         assert gone not in text, gone
     assert len(P.ACHIEVEMENTS) == len(P.EVIDENCE_FIRST) == len(P.EVIDENCE_SHORT) == len(P.EVIDENCE_TAGS) \
         == len(P.ACHIEVEMENT_WEIGHTS)

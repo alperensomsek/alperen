@@ -63,15 +63,13 @@ FOCUS_TITLE = {
 
 FOCUS = {
     "compliance": (r"complian|audit|risk|regulat|polic|control|kyc|aml|fraud|safety|governance",
-                   "resolve recurring audit errors, support risk teams with automation and improve processes"),
+                   "risk management, quality assurance and resolving recurring audit errors"),
     "data": (r"\bdata\b|analy[st]|report|dashboard|insight|\bsql\b|power ?bi|\bbi\b|statistic",
-             "resolve recurring audit errors with Root Cause Analysis, improve processes and automate manual "
-             "workflows"),
+             "data analysis, Power BI dashboards and process improvement"),
     "automation": (r"automat|script|tool|python|workflow|developer|engineer|javascript|\bai\b",
-                   "improve processes, automate manual workflows and drive scalable business solutions"),
+                   "automation, data validation and process improvement"),
     "operations": (r"process|operation|quality|improv|efficien|procedure|service|customer|support",
-                   "improve processes and service quality, automate manual workflows and drive scalable business "
-                   "solutions"),
+                   "process improvement, quality assurance and risk management"),
 }
 
 
@@ -166,14 +164,14 @@ def base_cv() -> dict:
 
 # Özetin açılışı: ilanın alanına en yakın gerçek Amazon deneyimi öne çıkar (ilan metni kopyalanmaz).
 LEADS = {
-    "compliance": "Analytical professional with 2 years of compliance experience at Amazon, reviewing products "
-                  "against EMEA/US marketplace regulations, safety standards and policies",
-    "data": "Analytical professional with 2 years of experience at Amazon, analyzing complex, large-scale datasets "
-            "with Python and Power BI dashboards to deliver actionable insights",
-    "automation": "Analytical professional with 2 years of experience at Amazon, building browser-based automation "
-                  "for EMEA/US risk teams",
-    "operations": "Analytical professional with 2 years of experience at Amazon, leading process improvements "
-                  "across 4+ teams to improve service quality",
+    "compliance": "Analytical professional with 2 years of compliance experience at Amazon, analyzing 1,000+ cases "
+                  "monthly for EMEA/US risk teams",
+    "data": "Analytical professional with 2 years of experience at Amazon, analyzing 1,000+ cases monthly in Python "
+            "and building Power BI dashboards for EMEA/US risk teams",
+    "automation": "Analytical professional with 2 years of experience at Amazon, developing a browser-based "
+                  "automation tool that cut audit time from 5-10 minutes to 10-15 seconds per case",
+    "operations": "Analytical professional with 2 years of experience at Amazon, leading internal project "
+                  "improvements across 4+ teams that helped to drop error rates by over 90%",
 }
 
 
@@ -186,8 +184,8 @@ def job_focus(job: dict) -> str:
         if re.search(pat, title):
             scores[k] += 8
     if not any(scores.values()):
-        return "automation"  # orijinal CV cümlesine en yakın
-    return max(scores, key=lambda k: (scores[k], k == "automation"))
+        return "operations"  # orijinal CV cümlesine en yakın
+    return max(scores, key=lambda k: (scores[k], k == "operations"))
 
 
 def tailored_summary(job: dict) -> str:
@@ -207,7 +205,7 @@ def tailored_summary(job: dict) -> str:
     focus = job_focus(job)
     turkish = " Native Turkish speaker with fluent English (C1)." if re.search(r"\bturkish\b", text) else ""
     return (f"{LEADS[focus]}. Master's degree in Computer Science and Bachelor's degree in Mathematics. Skilled in "
-            f"{_join(skills)} to {FOCUS[focus][1]}.{turkish} No work permit required (Polish university graduate).")
+            f"{_join(skills)} for {FOCUS[focus][1]}.{turkish} {P.CV_WORK_PERMIT}")
 
 
 def build_cv(job: dict, matched_skills: list | None = None) -> dict:
@@ -234,11 +232,16 @@ def build_cv(job: dict, matched_skills: list | None = None) -> dict:
     }
 
 
+def _plain(t: str) -> str:
+    """Biçim işaretlerini (__italik__) at."""
+    return t.replace("__", "")
+
+
 def cv_text(cv: dict) -> str:
     """CV'nin düz metni (kontroller ve testler için)."""
     parts = [P.NAME, cv["summary"]]
     for e in cv["experience"] + cv["education"] + cv["volunteering"]:
-        parts += [e["org"], e["place"], e["role"], e["dates"]] + e.get("bullets", [])
+        parts += [e["org"], e["place"], _plain(e["role"]), e["dates"]] + e.get("bullets", [])
     parts.append(P.CV_PROJECT_NAME + " " + cv["project"])
     parts += [f"{t} – {o} {d}" for t, o, d in cv["awards"]]
     parts += [f"{label}: " + ", ".join(items) for label, items in cv["skills"]]
@@ -266,7 +269,7 @@ def verify_cv(cv: dict) -> list:
     must += [i for _, items in P.CV_SKILL_LINES for i in items] + [t for t, _, _ in P.CV_AWARDS]
     must += [f"{l} {lvl}" for l, lvl in P.CV_LANGUAGES]
     for m in must:
-        if _fold(m) not in out:
+        if _fold(_plain(m)) not in out:
             problems.append(f"eksik: {m}")
     for e_orig, e_new in zip(P.CV_EXPERIENCE + P.CV_VOLUNTEERING, cv["experience"] + cv["volunteering"]):
         if len(e_new["bullets"]) != len(e_orig["bullets"]):
@@ -293,7 +296,7 @@ def _render(cv: dict, scale: float):
 
     pdf = FPDF(format="Letter", unit="mm")
     side = 11.5
-    pdf.set_margins(side, 6 * scale + 2, side)
+    pdf.set_margins(side, 7 * scale + 2, side)
     pdf.set_auto_page_break(True, margin=4)
     title = f"{P.NAME} - CV" + (f" - {cv['role']}" if cv["role"] else "")
     pdf.set_title(title)
@@ -330,7 +333,8 @@ def _render(cv: dict, scale: float):
         pdf.set_font(font, "BU", 13 * s)
         pdf.cell(w, 5.6 * s, conv(text), align="C", new_x="LMARGIN", new_y="NEXT")
 
-    def two_sides(left: str, right: str, lstyle: str, rstyle: str, size: float, indent: float = 0):
+    def two_sides(left: str, right: str, lstyle: str, rstyle: str, size: float, indent: float = 0,
+                  md: bool = False):
         y = pdf.get_y()
         pdf.set_font(font, rstyle, size)
         rw = pdf.get_string_width(conv(right)) + 1
@@ -338,7 +342,12 @@ def _render(cv: dict, scale: float):
         pdf.cell(rw, lh, conv(right), align="R")
         pdf.set_font(font, lstyle, size)
         pdf.set_xy(pdf.l_margin + indent, y)
-        pdf.cell(w - rw - indent - 1, lh, conv(left), align="L")
+        if md:  # "__Computer Science__" gibi italik parçalar
+            parts = conv(left).split("__")
+            left = "".join(f"__{p}__" if i % 2 else p.replace("--", "- -") for i, p in enumerate(parts))
+            pdf.cell(w - rw - indent - 1, lh, left, align="L", markdown=True)
+        else:
+            pdf.cell(w - rw - indent - 1, lh, conv(left), align="L")
         pdf.set_xy(pdf.l_margin, y + lh)
 
     def bullet(text: str, indent: float = 3.5):
@@ -350,21 +359,19 @@ def _render(cv: dict, scale: float):
 
     def entry(e: dict):
         two_sides(e["org"], e["place"], "B", "B", 11.4 * s)
-        two_sides(e["role"], e["dates"], "", "I", 10.9 * s)
+        two_sides(e["role"], e["dates"], "", "I", 10.9 * s, md="__" in e["role"])
         for b in e.get("bullets", []):
             bullet(b)
         pdf.ln(1.2 * s)
 
-    gdpr()
-    pdf.ln(0.6 * s)
-    # Başlık
+    # Başlık (yeni CV'de GDPR metni yalnızca en altta)
     pdf.set_font(font, "B", 22 * s)
     pdf.cell(w, 8.6 * s, conv(P.NAME), align="C", new_x="LMARGIN", new_y="NEXT")
     contact = [f"**{esc(P.LOCATION)}**"] + ([f"**Mobile:** {esc(P.PHONE)}"] if P.PHONE else [])
     pdf.set_font(font, "", 11.4 * s)
     pdf.multi_cell(w, 5 * s, "   **|** ".join(contact), align="C", markdown=True, new_x="LMARGIN", new_y="NEXT")
     links = [(x, ("mailto:" + x) if "@" in x else ("https://" + x.removeprefix("https://"))) for x in
-             (P.EMAIL, P.LINKEDIN) if x]
+             (P.EMAIL, P.LINKEDIN, P.GITHUB) if x]
     if links:
         pdf.set_font(font, "U", 11.4 * s)
         sep = " - "
@@ -382,9 +389,9 @@ def _render(cv: dict, scale: float):
         pdf.ln(5 * s)
     # Özet
     pdf.set_font(font, "", body)
-    summary = cv["summary"]
+    summary = esc(cv["summary"]).replace(esc(P.CV_WORK_PERMIT), f"**{esc(P.CV_WORK_PERMIT)}**")  # CV'deki gibi kalın
     pdf.set_x(pdf.l_margin + 4)
-    pdf.multi_cell(w - 8, lh, conv(summary), align="C", new_x="LMARGIN", new_y="NEXT")
+    pdf.multi_cell(w - 8, lh, summary, align="C", markdown=True, new_x="LMARGIN", new_y="NEXT")
 
     heading("PROFESSIONAL EXPERIENCE")
     for e in cv["experience"]:
@@ -413,7 +420,15 @@ def _render(cv: dict, scale: float):
         pdf.set_xy(pdf.l_margin, y + lh)
     heading("SKILLS")
     for label, items in cv["skills"]:
-        pdf.set_font(font, "", body)
+        size = body  # CV'deki gibi: uzun satır tek satıra sığana kadar punto küçülür (en fazla %18)
+        while size > body * 0.82:
+            pdf.set_font(font, "B", size)
+            need = pdf.get_string_width(conv(f"• {label}: "))
+            pdf.set_font(font, "", size)
+            if need + pdf.get_string_width(conv(", ".join(items))) < w - 4:
+                break
+            size -= 0.2
+        pdf.set_font(font, "", size)
         pdf.set_x(pdf.l_margin + 2)
         dot = "•" if conv is not _ascii else "-"
         pdf.multi_cell(w - 2, lh, f"{dot} **{esc(label)}:** " + esc(", ".join(items)), markdown=True, align="L",

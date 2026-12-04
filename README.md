@@ -67,13 +67,13 @@ scraper.py (gerçek Chrome, sayfalama)  →  analyzer.py (eleme)  →  matcher.p
 - Her iddia [profile_data.py](profile_data.py)'den (CV) gelir (`EVIDENCE_FIRST`). Uydurma beceri ya da rakam yoktur. **Göndermeden önce her mektubu oku:** imza senin.
 
 **5. İlana özel CV** ([cv_builder.py](cv_builder.py))
-- **Düzen:** `cv-alperen-simsek.pdf` ile aynı (US Letter, Arial, ortalanmış başlıklar, sağa yaslı yer/tarih, üstte ve altta GDPR onayı). Değişen yalnızca yazılardır.
+- **Düzen:** `cv-alperen-simsek.pdf` ile aynı (US Letter, Arial, ortalanmış başlıklar, sağa yaslı yer/tarih, başlıkta e-posta/LinkedIn/GitHub, altta GDPR onayı). Değişen yalnızca yazılardır.
 - **Dosya adı:** `cv-alperen-1-simsek.pdf`, `cv-alperen-2-simsek.pdf`… Numara her gönderimde bir artar ve şifreli hafızada (`state.json.enc`) tutulur. Gönderim başarısız olursa numara geri alınır.
 - **Ne değişir:**
   - Özet paragrafı: ilanın alanına (compliance/risk, veri, otomasyon, operasyon) en yakın gerçek Amazon deneyimiyle açılır, ilanın istediği CV becerileri seçilir. İlan Türkçe istiyorsa "Native Turkish speaker" eklenir.
   - **İlan kopyalanmaz:** CV her zaman İngilizcedir (Türkçe isteyen ilanlarda da). İlan cümleleri alıntılanmaz, beceriler ilanın sırasıyla değil CV'nin sabit sırasıyla yazılır. Pozisyon ve şirket adı CV metninde geçmez, yalnızca PDF meta verisinde durur.
   - Maddeler: her madde için aynı bilgiyi farklı bir vurguyla anlatan 2-3 varyant var ([profile_data.py](profile_data.py) `CV_EXPERIENCE`). İlanın kelimeleriyle başlayan varyant seçilir. Maddelerin ve becerilerin sırası ilana göre değişir.
-- **Ek bilgiler:** CV'ye ek olarak onayladığın iki bilgi de kullanılır: ürünlerin EMEA/US mevzuatı, güvenlik standartları ve Amazon politikalarına göre incelenmesi (Amazon'da ayrı bir madde) ve 20+ kişiye SOP ile mentorluk.
+- **Ek bilgiler:** CV'de yazmayan ama onayladığın iki bilgi (ürünlerin EMEA/US mevzuatına göre incelenmesi, 20+ kişiye SOP ile mentorluk) yalnızca eşleştirmede ve cover letter'da kullanılır. İlana özel CV, CV'nin kendi içeriğine bağlı kalır.
 - **Ne değişmez:** CV'de olmayan araç, rakam ya da ifade eklenmez. CV'deki hiçbir bilgi silinmez. `verify_cv` her üretimde bunu orijinal CV ile karşılaştırır (bütün rakamlar, kurumlar, tarihler, beceriler, ödüller yerinde mi; ilandaki Tableau/SAP gibi CV'de olmayan bir terim sızmış mı). Kontrol geçmezse ilana özel sürüm yerine orijinal metin gönderilir.
 - **ATS:** gerçek metin PDF, tek sütun, tek sayfa, tablo ya da görsel yok. PDF meta verisinde pozisyon, şirket ve eşleşen beceriler bulunur. Üretimden sonra PDF bir ATS gibi okunup kontrol edilir.
 - Mektup ve CV tek Telegram mesajında (belge albümü) gelir. Albüm gönderilemezse ikisi ayrı ayrı gönderilir.

@@ -98,7 +98,8 @@ def _slug(s: str, n: int = 60) -> str:
 def letter_filename(job: dict) -> str:
     """alperen-simsek-<pozisyon>-letter.pdf"""
     title = re.sub(r"\((?:[mkfwdx]\s*/\s*)+[mkfwdx]\)|\b[mkf]/[mkf](?:/[dx])?\b", "", job.get("title") or "")
-    return f"{_slug(P.NAME)}-{_slug(title) or 'position'}-letter.pdf"
+    first_last = f"{P.NAME.split()[0]} {P.NAME.split()[-1]}"  # "Alperen Osman Simsek" -> alperen-simsek
+    return f"{_slug(first_last)}-{_slug(title) or 'position'}-letter.pdf"
 
 
 def reference_id(job: dict) -> str:

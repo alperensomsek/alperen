@@ -1,5 +1,6 @@
-"""Aday profili: cv-alperen-simsek.pdf (Aralık 2026 CV'si) + Alperen'in onayladığı iki ek bilgi
-(ürünlerin EMEA/US mevzuatına göre incelenmesi, 20+ kişiye SOP ile mentorluk).
+"""Aday profili: cv-alperen-simsek.pdf (4 Aralık 2026 CV'si) + Alperen'in onayladığı iki ek bilgi
+(ürünlerin EMEA/US mevzuatına göre incelenmesi, 20+ kişiye SOP ile mentorluk). Ek bilgiler yalnızca
+eşleştirme ve cover letter'da kullanılır; ilana özel CV, CV'nin kendi içeriğine bağlı kalır.
 
 Eşleştirme (matcher.py), cover letter (letters.py) ve ilana özel CV (cv_builder.py) yalnızca
 buradaki bilgileri kullanır. CV değişirse SADECE bu dosyayı güncelle. Buraya CV'de olmayan bir iddia
@@ -13,7 +14,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-NAME = "Alperen Simsek"
+NAME = "Alperen Osman Simsek"
 ASSISTANT_NAME = "ALgpt"  # yalnızca Telegram/log; mektuplarda geçmez
 EMAIL = os.getenv("CANDIDATE_EMAIL", "")
 PHONE = os.getenv("CANDIDATE_PHONE", "")
@@ -24,14 +25,15 @@ LOCATION = os.getenv("CANDIDATE_LOCATION", "Warsaw, Poland")
 
 # Model bu metni ilanlarla karşılaştırır (İngilizce, kısa ve yoğun tut).
 SUMMARY = (
-    "Analytical professional with a Master's in Computer Science, a Bachelor's in Mathematics and 2 years at "
-    "Amazon as Compliance Associate. Product compliance review against EMEA/US marketplace regulations, safety "
-    "standards and policies; SOP-based mentoring of 20+ colleagues; Python and Power BI analysis of large datasets, root cause analysis (5 Whys) "
-    "of recurring audit errors, browser-based automation tool for EMEA/US risk teams, classifying safety policies, "
-    "process improvements across teams, SQL, Excel (VBA, macros, pivot tables, VLOOKUP), JavaScript, AI tools and "
-    "prompt engineering, procedure development, Agile/Kanban; Git/GitHub, VS Code, Jira, CI/CD, Kotlin, Android "
-    "Studio, PowerApps, ChatGPT, Claude Code. Junior to mid-level analyst, specialist or "
-    "associate. English C1, Turkish native, Polish A2."
+    "Analytical professional with a Master's in Computer Science (GPA 4.75/5.0), a Bachelor's in Mathematics and "
+    "2 years at Amazon as Compliance Associate. Browser-based automation tool that auto-classifies safety policy "
+    "violations (audit time from 5-10 minutes to 10-15 seconds per case); analyzed 1,000+ cases monthly in Python; "
+    "Power BI dashboards for EMEA/US risk teams; root cause analysis (5 Whys) of recurring audit errors; OCR "
+    "translation project across 4+ teams, reporting on 400+ documents, error rates down 90%; product compliance "
+    "review against EMEA/US regulations and safety standards; SOP-based mentoring. Process improvement, quality "
+    "assurance, risk management, data validation. SQL, Excel (VBA, macros), JavaScript, AI tools, AI-assisted "
+    "development, prompt engineering, Agile/Kanban; Git/GitHub, VS Code, Jira, CI/CD, PowerApps, ChatGPT, Claude "
+    "Code. Junior to mid-level analyst, specialist or associate. English C1, Turkish native, Polish A2."
 )
 
 # İdeal iş tanımları: ilan bunlardan birine ne kadar benziyorsa o kadar uygun.
@@ -40,25 +42,26 @@ TARGET_ROLES = [
     "Product Compliance / Policy Specialist: reviewing products against regulations, safety standards and policies.",
     "Risk Analyst: risk team support, controls, audit error analysis, risk reporting, KYC/AML screening.",
     "Operations Analyst: analyze operational data, improve workflows and procedures, reporting in Excel and Power BI.",
-    "Process Improvement Specialist: root cause analysis, procedure development, workflow automation, service "
+    "Process Improvement Specialist: root cause analysis, error rate reduction, workflow automation, service "
     "quality.",
     "Data Analyst / Business Analyst: SQL, Python, Power BI dashboards, data analysis and insights for stakeholders.",
-    "Quality Analyst / Content Review Specialist: quality audits, policy and safety reviews, error analysis.",
+    "Quality Analyst / Quality Assurance Specialist: quality audits, policy and safety reviews, error analysis, data "
+    "validation.",
     "Automation / QA Automation Specialist: Python scripts, test automation, workflow automation, browser "
     "automation.",
     "Turkish-speaking specialist: customer, operations or content role requiring native Turkish and English.",
-    "Junior Python Developer: Python, JavaScript, Kotlin, automation tools, Git.",
+    "Junior Python Developer: Python, JavaScript, AI-assisted development, automation tools, Git.",
 ]
 
 # CV'deki beceriler (ilanla kesişimi "Matches" olur). Küçük harf, ilanda geçen yazımıyla.
-# Yalnızca CV'de (deneyim, proje, beceri, sertifika) geçenler.
+# Yalnızca CV'de (deneyim, proje, beceri, sertifika) ve onaylı ek bilgilerde geçenler.
 CV_SKILLS = {
-    "python", "sql", "javascript", "kotlin", "android studio", "git", "github", "vs code", "jira", "powerapps",
-    "power bi", "dashboards", "data visualization", "excel", "vba", "macros", "pivot tables", "vlookup",
+    "python", "sql", "javascript", "git", "github", "vs code", "jira", "powerapps",
+    "power bi", "dashboards", "data visualization", "excel", "vba", "macros",
     "microsoft office", "ci/cd", "root cause analysis", "5 whys", "compliance", "audit", "auditing",
-    "data analysis", "reporting", "process improvement", "automation", "agile", "kanban",
-    "procedure development", "sop", "mentoring", "training", "prompt engineering", "ai", "llm", "chatgpt", "claude code", "english", "turkish",
-    "mathematics",
+    "data analysis", "reporting", "process improvement", "quality assurance", "risk management", "data validation",
+    "ocr", "automation", "agile", "kanban", "sop", "mentoring", "training", "prompt engineering", "ai", "llm",
+    "chatgpt", "claude code", "english", "turkish", "mathematics",
 }
 
 # İlanlarda aranacak beceri sözlüğü (CV'de olmayanlar "Asks for" = eksik olarak gösterilir).
@@ -69,47 +72,51 @@ SKILL_VOCAB = CV_SKILLS | {
     "oracle", "java", "c#", ".net", "c++", "react", "angular", "typescript", "node.js", "scrum", "six sigma",
     "lean", "kaizen", "capa", "kpi", "sla", "pareto", "power query", "kyc", "aml", "gdpr", "sox",
     "iso 27001", "internal audit", "machine learning", "pandas", "numpy", "data warehouse", "jupyter",
-    "accounting", "ifrs", "statistics", "quality assurance", "quality control", "polish", "german", "fastapi",
-    "databricks", "etl", "pytest", "html", "css", "risk assessment", "android",
+    "accounting", "ifrs", "statistics", "quality control", "polish", "german", "fastapi",
+    "databricks", "etl", "pytest", "html", "css", "risk assessment", "android", "kotlin", "android studio",
+    "pivot tables", "vlookup",
 }
 
 # Cover letter'da kanıt olarak kullanılacak başarılar (üçüncü şahıs; model eşleştirmesi için).
 # EVIDENCE_SHORT, EVIDENCE_FIRST, EVIDENCE_TAGS ve ACHIEVEMENT_WEIGHTS bu listeyle AYNI SIRADA olmalı.
+# İlk ve beşinci madde CV'de yazmayan ama Alperen'in onayladığı ek bilgilerdir (yalnızca mektup/eşleştirme).
 ACHIEVEMENTS = [
     "At Amazon he reviewed and classified products against EMEA/US marketplace regulations, safety standards and "
     "Amazon policies to protect customers and sellers.",
-    "At Amazon he analyzed complex, large-scale datasets using Python and Power BI dashboards to deliver "
-    "actionable insights, applying Root Cause Analysis (5 Whys) to resolve recurring audit errors across "
-    "stakeholders and vendors.",
-    "At Amazon he built a browser-based automation tool for EMEA/US risk teams that reduced operational workload, "
-    "boosted team productivity and classified safety policies, earning Employee of the Month twice.",
-    "At Amazon he led process improvements across 4+ teams to improve service quality, and collaborated "
-    "with and mentored 20+ cross-functional colleagues on internal processes through SOP-based sessions.",
-    "He built the Multi-Text Keyword Highlighter, a Chrome extension written with JavaScript and AI tools that "
-    "reached 99% keyword/data accuracy and reduced manual review workflows by 97.5% in operations.",
-    "As a Data Analyst intern at DenizBank he supported retail and SME banking operations, ran product/service "
-    "surveys that raised customer satisfaction by 8%, and prepared reports in Excel (Pivot Tables, VBA, VLOOKUP).",
-    "As student representative he planned exam and course schedules for 600+ students, and as community president "
-    "he organized sprint-style meetings for 280+ members using Kanban.",
+    "At Amazon he developed a browser-based automation tool that auto-classifies safety policy violations, cutting "
+    "audit time from 5-10 minutes to 10-15 seconds per case, and was recognized with Employee of the Month twice.",
+    "At Amazon he analyzed 1,000+ cases monthly in Python and built Power BI dashboards for EMEA/US risk teams, "
+    "applying Root Cause Analysis (5 Whys) to resolve recurring audit errors across stakeholders and vendors.",
+    "At Amazon he led internal project improvements (OCR translations) across 4+ teams and collaborated with 20+ "
+    "cross-functional colleagues on reporting for 400+ documents, which helped to drop error rates by over 90%.",
+    "At Amazon he mentored 20+ colleagues on internal processes through SOP-based sessions.",
+    "He built the Multi-Text Keyword Highlighter, an Amazon internal Chrome extension written with JavaScript and AI "
+    "tools that reached 99% keyword accuracy with data validation, cut the manual review workload by 97.5% and is "
+    "used by 20+ peers.",
+    "As a Data Analyst intern at DenizBank he built 5+ Excel reports on sales and service quality for Retail & SME "
+    "banking teams, saving about 2 hours a week, and conducted 20+ service surveys.",
+    "As student representative he handled exam and course documentation and communication for 600+ students, and as "
+    "community president he organized sprint-style meetings for 280+ members using Kanban.",
 ]
 # Seçimde öncelik: Amazon deneyimi > proje > staj > gönüllülük (benzerliğe eklenir).
-ACHIEVEMENT_WEIGHTS = [0.05, 0.05, 0.05, 0.04, 0.02, -0.02, -0.05]
+ACHIEVEMENT_WEIGHTS = [0.04, 0.05, 0.05, 0.05, 0.01, 0.03, -0.02, -0.05]
 
 # Eşleştirmede kullanılan kısa kanıtlar (model bunları ilanın şart cümleleriyle karşılaştırır).
 EVIDENCE_SHORT = [
     "Amazon: reviewed and classified products against EMEA/US regulations, safety standards and policies; "
     "product compliance.",
-    "Amazon: analyzed large datasets in Python and Power BI dashboards; Root Cause Analysis (5 Whys) of recurring "
-    "audit errors; insights for stakeholders and vendors.",
-    "Amazon: built a browser-based automation tool for EMEA/US risk teams; reduced operational workload; classified "
-    "safety policies; Employee of the Month twice.",
-    "Amazon: led process improvements across 4+ teams to improve service quality; collaborated with 20+ "
-    "cross-functional colleagues and gave them SOP-based mentoring and training on internal processes.",
-    "Own project: Chrome extension in JavaScript with AI tools, 99% keyword/data accuracy, manual review workflows "
-    "down 97.5%.",
-    "DenizBank (Data Analyst intern): retail and SME banking operations; Excel reporting with Pivot Tables, VLOOKUP "
-    "and VBA; customer surveys, satisfaction up 8%.",
-    "University: planned schedules and communication for 600+ students; organized Kanban sprint-style meetings for "
+    "Amazon: browser-based automation tool auto-classifying safety policy violations; audit time per case from 5-10 "
+    "minutes to 10-15 seconds; Employee of the Month twice.",
+    "Amazon: analyzed 1,000+ cases monthly in Python; Power BI dashboards for EMEA/US risk teams; Root Cause "
+    "Analysis (5 Whys) of recurring audit errors with stakeholders and vendors.",
+    "Amazon: led OCR translation improvements across 4+ teams; worked with 20+ cross-functional colleagues on "
+    "reporting for 400+ documents; error rates down over 90%.",
+    "Amazon: SOP-based mentoring and training of 20+ colleagues on internal processes.",
+    "Amazon internal tool: Chrome extension in JavaScript with AI tools, 99% keyword accuracy with data validation, "
+    "manual review workload down 97.5%, used by 20+ peers.",
+    "DenizBank (Data Analyst intern): 5+ Excel reports on sales and service quality for Retail & SME banking, ~2 "
+    "hours saved per week; 20+ customer service surveys.",
+    "University: exam/course documentation and communication for 600+ students; Kanban sprint-style meetings for "
     "280+ members.",
 ]
 
@@ -117,50 +124,51 @@ EVIDENCE_SHORT = [
 # birini içermiyorsa eşleşme için çok yüksek anlamsal benzerlik gerekir: zayıf eşleşme hiç yoktan kötüdür.
 EVIDENCE_TAGS = [
     ["complian", "regulat", "polic", "safety", "review", "classif", "standard", "product", "marketplace"],
-    ["python", "analy", "dataset", "data", "root cause", "insight", "stakeholder", "vendor", "audit", "error",
-     "power bi", "dashboard", "report"],
-    ["automat", "tool", "risk", "polic", "safety", "classif", "workload", "productiv", "complian"],
-    ["process", "improv", "quality", "service", "cross-functional", "team", "collaborat", "procedure", "sop",
-     "mentor", "train", "onboard"],
-    ["automat", "javascript", "keyword", "content", "manual review", "accura", "tool", "review"],
-    ["excel", "vba", "pivot", "vlookup", "report", "survey", "customer", "bank", "satisfaction", "sme", "retail"],
-    ["schedul", "communicat", "kanban", "agile", "organi", "meeting", "student"],
+    ["automat", "tool", "polic", "safety", "classif", "violation", "audit", "productiv", "efficien", "complian"],
+    ["python", "analy", "case", "data", "root cause", "stakeholder", "vendor", "audit", "error", "power bi",
+     "dashboard", "report", "risk"],
+    ["process", "improv", "project", "ocr", "translat", "document", "report", "error", "quality", "cross-functional",
+     "collaborat", "team"],
+    ["sop", "mentor", "train", "onboard", "procedure", "knowledge"],
+    ["automat", "javascript", "keyword", "content", "manual review", "accura", "validat", "tool", "review"],
+    ["excel", "report", "sales", "survey", "customer", "bank", "service quality", "sme", "retail"],
+    ["schedul", "document", "communicat", "kanban", "agile", "organi", "meeting", "student"],
 ]
 
 # Mektupta kullanılan, BİRİNCİ TEKİL şahısla yazılmış kanıtlar (ACHIEVEMENTS ile aynı sırada).
-# Mektubu Alperen imzalıyor: buradaki her cümle CV'de doğrulanabilir olmalı.
+# Mektubu Alperen imzalıyor: buradaki her cümle CV'de (ya da onaylı ek bilgilerde) doğrulanabilir olmalı.
 EVIDENCE_FIRST = [
     "At Amazon I reviewed and classified products against EMEA and US marketplace regulations, safety standards "
     "and internal policies, to keep customers and sellers safe.",
-    "At Amazon I analysed large, complex datasets with Python and Power BI dashboards, and used root cause "
-    "analysis (5 Whys) to fix audit errors that kept coming back across stakeholders and vendors.",
-    "I built a browser-based automation tool for the EMEA and US risk teams. It classifies safety policies and "
-    "cut operational workload, and it earned me Employee of the Month twice.",
-    "I led process improvements across more than four teams to raise service quality. I also worked closely with "
-    "more than 20 colleagues from different functions and mentored them on internal processes through SOP-based "
-    "sessions.",
-    "I wrote a Chrome extension with JavaScript and AI tools that highlights keywords across many texts. It reached "
-    "99% accuracy and cut manual review work by 97.5%.",
-    "As a data analyst intern at DenizBank I supported retail and SME banking, built reports in Excel (pivot "
-    "tables, VLOOKUP, VBA) and ran surveys that raised customer satisfaction by 8%.",
-    "At university I planned exam and course schedules for more than 600 students and ran Kanban-style meetings "
-    "for a society of 280 members.",
+    "I built a browser-based automation tool that classifies safety policy violations automatically. It cut the "
+    "audit time per case from 5-10 minutes to 10-15 seconds and earned me Employee of the Month twice.",
+    "Every month I analysed more than 1,000 cases in Python, built Power BI dashboards for the EMEA and US risk "
+    "teams, and used root cause analysis (5 Whys) to fix audit errors that kept coming back.",
+    "I led an internal improvement project for OCR translations across more than four teams. Working with over 20 "
+    "colleagues on reporting for 400+ documents, we cut error rates by more than 90%.",
+    "I also mentored more than 20 colleagues on internal processes through SOP-based sessions.",
+    "I wrote a Chrome extension with JavaScript and AI tools that became an internal tool at Amazon. It reached 99% "
+    "keyword accuracy, cut manual review work by 97.5% and is used by more than 20 colleagues.",
+    "As a data analyst intern at DenizBank I built 5+ Excel reports on sales and service quality for the retail and "
+    "SME banking teams, which saved about two hours a week, and ran more than 20 service surveys.",
+    "At university I handled exam and course documentation for more than 600 students and ran Kanban-style "
+    "meetings for a society of 280 members.",
 ]
 
 UNIVERSITY_MSC = "University of Economics and Computer Sciences in Warsaw"
 UNIVERSITY_BSC = "Uludag University"
-EDUCATION = f"a Master's degree in Computer Science from the {UNIVERSITY_MSC} and a Bachelor's degree in " \
-            f"Mathematics from {UNIVERSITY_BSC}"
+EDUCATION = f"a Master's degree in Computer Science (GPA 4.75/5.0) from the {UNIVERSITY_MSC} and a Bachelor's " \
+            f"degree in Mathematics from {UNIVERSITY_BSC}"
 
 BACKGROUND = (
-    f"Alperen holds a Master's in Computer Science from the {UNIVERSITY_MSC} and a Bachelor's in Mathematics "
-    f"from {UNIVERSITY_BSC}, and spent two years at Amazon Corporate Services Poland as a Compliance Associate. "
-    "He speaks English (C1) and Turkish (native), is improving his Polish (A2), and needs no work permit as a "
-    "Polish university graduate."
+    f"Alperen holds a Master's in Computer Science (GPA 4.75/5.0) from the {UNIVERSITY_MSC} and a Bachelor's in "
+    f"Mathematics from {UNIVERSITY_BSC}, and spent two years at Amazon Corporate Services Poland as a Compliance "
+    "Associate. He speaks English (C1) and Turkish (native), is improving his Polish (A2), and needs no work permit "
+    "as a Polish university graduate."
 )
 
 # ---------------------------------------------------------------------------
-# İlana özel CV (cv_builder.py) — cv-alperen-simsek.pdf'in BİREBİR içeriği.
+# İlana özel CV (cv_builder.py) — cv-alperen-simsek.pdf'in BİREBİR içeriği (onaylı ek bilgiler burada YOK).
 # Her madde bir varyant listesidir: ilk varyant CV'deki orijinal cümle, diğerleri AYNI bilgiyi farklı bir
 # vurguyla anlatır (compliance/risk, veri, otomasyon/süreç). Varyantlarda yeni araç, rakam ya da iddia YOK;
 # her varyant orijinaldeki bütün rakamları ve adları korur (tests/test_rules.py bunu kontrol eder).
@@ -175,52 +183,46 @@ GDPR_CLAUSE = (
 
 CV_SUMMARY = (
     "Analytical professional with Master's degree in Computer Science and Bachelor's degree in Mathematics, with "
-    "2 years of experience at Amazon. Skilled in Python, SQL, Excel and AI tools to improve processes, automate "
-    "manual workflows and drive scalable business solutions. No work permit required (Polish university graduate)."
+    "2 years of experience at Amazon. Skilled in Python, SQL, Excel and AI tools for process improvement, quality "
+    "assurance and risk management. No work permit required (Polish university graduate)."
 )
+CV_WORK_PERMIT = "No work permit required (Polish university graduate)."  # CV'de kalın yazılır
 
 CV_EXPERIENCE = [
     {
-        "org": "Amazon Corporate Services Poland Sp. z o.o", "place": "Warsaw, Poland",
+        "org": "Amazon Corporate Services Poland Sp. z o.o.", "place": "Warsaw, Poland",
         "role": "Compliance Associate", "dates": "October 2024 – October 2026",
         "bullets": [
             [
-                "Reviewed and classified products against EMEA/US marketplace regulations, safety standards and "
-                "Amazon policies to protect customers and sellers.",
-                "Protected customers and sellers by reviewing and classifying products against EMEA/US marketplace "
-                "regulations, safety standards and Amazon policies.",
-                "Ensured product compliance with EMEA/US marketplace regulations, safety standards and Amazon "
-                "policies by reviewing and classifying products to protect customers and sellers.",
+                "Developed a browser-based automation tool that auto-classifies safety policy violations for team "
+                "productivity; cut audit time from 5-10 minutes to 10-15 seconds per case. Recognized with Employee "
+                "of the Month (×2).",
+                "Cut audit time from 5-10 minutes to 10-15 seconds per case by developing a browser-based automation "
+                "tool that auto-classifies safety policy violations for team productivity. Recognized with Employee "
+                "of the Month (×2).",
+                "Automated the classification of safety policy violations with a browser-based tool for team "
+                "productivity, cutting audit time from 5-10 minutes to 10-15 seconds per case. Recognized with "
+                "Employee of the Month (×2).",
             ],
             [
-                "Analyzed complex, large-scale datasets using Python and Power BI dashboards to deliver actionable "
-                "insights, applying Root Cause Analysis (5 Whys) to resolve recurring audit errors across "
-                "stakeholders and vendors.",
-                "Applied Root Cause Analysis (5 Whys) to resolve recurring audit errors across stakeholders and "
-                "vendors, analyzing complex, large-scale datasets using Python and Power BI dashboards to deliver "
-                "actionable insights.",
-                "Delivered actionable insights from complex, large-scale datasets using Python and Power BI "
-                "dashboards, and resolved recurring audit errors across stakeholders and vendors with Root Cause "
-                "Analysis (5 Whys).",
+                "Analyzed 1,000+ cases monthly in Python and built Power BI dashboards for EMEA/US risk teams, "
+                "applying Root Cause Analysis (5 Whys) to resolve recurring audit errors across stakeholders and "
+                "vendors.",
+                "Resolved recurring audit errors across stakeholders and vendors with Root Cause Analysis (5 Whys), "
+                "analyzing 1,000+ cases monthly in Python and building Power BI dashboards for EMEA/US risk teams.",
+                "Built Power BI dashboards for EMEA/US risk teams and analyzed 1,000+ cases monthly in Python, "
+                "applying Root Cause Analysis (5 Whys) to resolve recurring audit errors across stakeholders and "
+                "vendors.",
             ],
             [
-                "Built a browser-based automation tool for EMEA/US risk teams to reduce operational workload, "
-                "boosting team productivity, classifying safety policies, and earning “Employee of the Month” "
-                "awards twice.",
-                "Supported EMEA/US risk teams with a browser-based automation tool for classifying safety policies, "
-                "reducing operational workload, boosting team productivity, and earning “Employee of the Month” "
-                "awards twice.",
-                "Reduced operational workload and boosted team productivity for EMEA/US risk teams by building a "
-                "browser-based automation tool for classifying safety policies, earning “Employee of the Month” "
-                "awards twice.",
-            ],
-            [
-                "Led process improvements across 4+ teams to improve service quality and collaborated with and "
-                "mentored 20+ cross-functional team members on internal processes through SOP-based sessions.",
-                "Improved service quality by leading process improvements across 4+ teams, and collaborated with "
-                "and mentored 20+ cross-functional team members on internal processes through SOP-based sessions.",
-                "Collaborated with and mentored 20+ cross-functional team members on internal processes through "
-                "SOP-based sessions, and led process improvements across 4+ teams to improve service quality.",
+                "Led internal project improvements (OCR translations) across 4+ teams and collaborated with 20+ "
+                "cross-functional team members for reporting on 400+ documents, which helped to drop error rates by "
+                "over 90%.",
+                "Dropped error rates by over 90% by leading internal project improvements (OCR translations) across "
+                "4+ teams and collaborating with 20+ cross-functional team members for reporting on 400+ documents.",
+                "Collaborated with 20+ cross-functional team members and led internal project improvements (OCR "
+                "translations) across 4+ teams for reporting on 400+ documents, helping to drop error rates by over "
+                "90%.",
             ],
         ],
     },
@@ -229,29 +231,25 @@ CV_EXPERIENCE = [
         "role": "Data Analyst (Intern)", "dates": "July 2022 – October 2022",
         "bullets": [
             [
-                "Assisted Retail and SME banking services to improve efficiency for business operations.",
-                "Improved efficiency for business operations by assisting Retail and SME banking services.",
+                "Built 5+ Excel reports about sales and service quality for Retail & SME banking teams, saving "
+                "~2 h/week.",
+                "Saved ~2 h/week for Retail & SME banking teams by building 5+ Excel reports about sales and service "
+                "quality.",
             ],
             [
-                "Conducted product/service surveys for customer relations and sustainability, increasing "
-                "satisfaction by 8%.",
-                "Increased satisfaction by 8% by conducting product/service surveys for customer relations and "
-                "sustainability.",
-            ],
-            [
-                "Developed strategic coordination advice with reports using Excel (Pivot Tables, VBA, VLOOKUP) "
-                "formulas.",
-                "Built reports using Excel (Pivot Tables, VBA, VLOOKUP) formulas to develop strategic coordination "
-                "advice.",
+                "Conducted 20+ service surveys for customer relations and the sustainability of business operations.",
+                "Supported customer relations and the sustainability of business operations by conducting 20+ service "
+                "surveys.",
             ],
         ],
     },
 ]
 
+# "__metin__" = italik (CV'deki gibi bölüm adı italik); düz metin kontrollerinde işaretler atılır.
 CV_EDUCATION = [
-    {"org": UNIVERSITY_MSC, "place": "Warsaw, Poland", "role": "Master’s degree - Computer Science",
-     "dates": "March 2024 – March 2026"},
-    {"org": UNIVERSITY_BSC, "place": "Bursa, Turkey", "role": "Bachelor’s degree - Mathematics",
+    {"org": UNIVERSITY_MSC, "place": "Warsaw, Poland",
+     "role": "Master’s degree - __Computer Science__ (GPA: 4.75/5.0) - Full-time", "dates": "March 2024 – March 2026"},
+    {"org": UNIVERSITY_BSC, "place": "Bursa, Turkey", "role": "Bachelor’s degree – __Mathematics__",
      "dates": "September 2019 – July 2023"},
 ]
 
@@ -260,8 +258,10 @@ CV_VOLUNTEERING = [
         "org": "Department of Mathematics, Uludag University", "place": "Bursa, Turkey",
         "role": "Student Representative", "dates": "October 2021 – June 2023",
         "bullets": [[
-            "Planned exam/course schedules and facilitating communication between 600+ students and administration.",
-            "Planned exam/course schedules and facilitated communication between 600+ students and administration.",
+            "Planned exam/course documentation and facilitated communication between 600+ students and "
+            "administration.",
+            "Facilitated communication between 600+ students and administration and planned exam/course "
+            "documentation.",
         ]],
     },
     {
@@ -274,27 +274,27 @@ CV_VOLUNTEERING = [
     },
 ]
 
-CV_PROJECT_NAME = "Multi-Text Keyword Highlighter (Chrome Extension):"
+CV_PROJECT_NAME = "Multi-Text Keyword Highlighter (Chrome Extension – Amazon Internal Tool):"
 CV_PROJECT = [
-    "Achieved 99% keyword/data accuracy using JavaScript and AI tools, reduced manual review workflows by 97.5% in "
-    "operations.",
-    "Reduced manual review workflows by 97.5% in operations, achieving 99% keyword/data accuracy using JavaScript "
-    "and AI tools.",
+    "Achieved 99% keyword accuracy with data validation using JavaScript and AI tools, reducing the workload of "
+    "manual review workflows by 97.5% to improve efficiency and used by 20+ peers.",
+    "Reduced the workload of manual review workflows by 97.5% to improve efficiency, achieving 99% keyword accuracy "
+    "with data validation using JavaScript and AI tools; used by 20+ peers.",
 ]
 
 CV_AWARDS = [
     ("Power BI Dashboard Visualization & SQL for Data Analysis", "LinkedIn", "October 2026"),
-    ("“Ace of Spades” awards", "Amazon", "October 2025"),
+    ("Employee of the Month (×2)", "Amazon", "2025 - 2026"),
     ("LLM Prompt Engineering & Python", "Amazon", "March 2025"),
     ("Honor Student", "Uludag University", "July 2023"),
 ]
 
 # Beceri satırları: öğeler ilana göre YENİDEN SIRALANIR ama hiçbiri silinmez, yenisi eklenmez.
 CV_SKILL_LINES = [
-    ("Programming & Data", ["Python", "SQL", "JavaScript", "Excel(VBA/Macros)", "Kotlin", "Claude Code", "Power BI"]),
-    ("Tools & Platforms", ["Git/GitHub", "VS Code", "PowerApps", "ChatGPT", "Android Studio", "Jira",
-                           "Microsoft Office"]),
-    ("Methodologies", ["Root Cause Analysis (5 Whys)", "Procedure Development", "CI/CD", "Agile/Kanban"]),
+    ("Programming & Data", ["Python", "SQL", "JavaScript", "Excel (VBA/Macros)", "Claude Code", "Power BI"]),
+    ("Tools & Platforms", ["Git/GitHub", "VS Code", "PowerApps", "ChatGPT", "Jira", "Microsoft Office"]),
+    ("Methodologies", ["Root Cause Analysis (5 Whys)", "AI-assisted development", "Process Improvement", "CI/CD",
+                       "Agile/Kanban"]),
 ]
 
 CV_LANGUAGES = [("English", "Fluent (C1)"), ("Turkish", "Native (C2)"), ("Polish", "Elementary (A2 - actively developing)")]
