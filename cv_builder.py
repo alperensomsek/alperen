@@ -56,8 +56,8 @@ DEFAULT_SUMMARY_SKILLS = ["Python", "SQL", "Excel", "AI tools"]
 # Başlıkta alanı belirleyen kelimeler ("analyst" neredeyse her başlıkta var: data sayılmaz).
 FOCUS_TITLE = {
     "compliance": r"complian|audit|risk|regulat|polic|control|kyc|aml|fraud|safety|governance|screening",
-    "data": r"data|bi|report|analytics|insight|dashboard",
-    "automation": r"automat|python|developer|engineer|ai|software|script",
+    "data": r"\bdata\b|\bbi\b|report|analytics|insight|dashboard",
+    "automation": r"automat|python|developer|engineer|\bai\b|software|script",
     "operations": r"process|operation|quality|improv|procedure|service|customer|support|onboarding",
 }
 
