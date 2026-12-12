@@ -62,14 +62,8 @@ TOOLS_FIRST = ["Python", "SQL", "Power BI", "Excel", "VBA", "ETL", "Databricks",
 TECH_ROLE = re.compile(r"\b(data|analyst|analytics|automation|developer|engineer|python|software|programmer|"
                        r"bi|ai|machine learning|qa|test\w*)\b", re.I)
 CLICHES = re.compile(r"passionate|hit the ground running|leverag|synerg|team player|go-getter|think outside", re.I)
-# Yapay zekâ metinlerinde sık görülen, insan yazısında nadir kalıplar. Mektupta hiçbiri olmamalı.
-AI_TELLS = re.compile(
-    r"\bdelv\w*|\bthrilled\b|\bexcited to\b|\beager to\b|\bdynamic\b|fast-paced|\bfurthermore\b|\bmoreover\b|"
-    r"\badditionally\b|i am confident|\bseamless\w*|\brobust\b|\btestament\b|\bspearhead\w*|\bhoned\b|\brealm\b|"
-    r"\btapestry\b|cutting-edge|\bunwavering\b|in today's|\bjourney\b|\binvaluable\b|\bmeticulous\w*|"
-    r"\bnavigat\w* the\b|\bfoster\w*\b|\bempower\w*\b|\bholistic\b|\bplethora\b|\bkeen interest\b|"
-    r"\bperfect fit\b|\bideal candidate\b|\buniquely\b|\bsynergy\b|\bstrive\b|\bwell-versed\b",
-    re.I)
+# Yapay zekâ metinlerinde sık görülen kalıplar + ritim kontrolü: style_check.py (CV ile ortak).
+from style_check import AI_TELLS, ai_style_issues  # noqa: E402
 NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven",
                 "twelve"]
 
@@ -161,7 +155,7 @@ def build_letter(job: dict, result: dict, matcher=None) -> dict:
         f"I'm writing to apply for the {role} job{at}" + (f", which I came across {where}" if where else "") + ".",
     ], 0)
     amazon = pick([
-        "I spent two years at Amazon Corporate Services Poland as a Compliance Associate, checking products "
+        "For the last two years I was a Compliance Associate at Amazon Corporate Services Poland, checking products "
         "against EMEA and US regulations and safety standards, so accuracy was part of my daily work.",
         "I worked for two years at Amazon Corporate Services Poland as a Compliance Associate. I reviewed "
         "products against EMEA and US rules every day, and getting the details right was a normal part of "
@@ -177,8 +171,8 @@ def build_letter(job: dict, result: dict, matcher=None) -> dict:
     else:
         langs = pick([
             "My English is at C1 level, Turkish is my native language, and I don't need a work permit in Poland.",
-            "I speak English at C1 level and I can work in Poland without a work permit, as I graduated from a "
-            "Polish university.",
+            "English is my working language at C1 level, and since I graduated from a Polish university, I can "
+            "work here without a work permit.",
         ], 2)
         opening = f"{first} {amazon} {langs}"
 
@@ -218,23 +212,33 @@ def build_letter(job: dict, result: dict, matcher=None) -> dict:
     skills = ""
     if total >= 4 and len(matched) >= 2 and len(matched) / total >= 0.4:
         top = _join(matched[:3])
-        skills = pick([
-            f"From the skills and tools in your posting, I already use {_num(len(matched))} of the {_num(total)} "
-            f"in my work, including {top}.",
-            f"I already work with {_num(len(matched))} of the {_num(total)} skills you list, for example {top}.",
-        ], 4)
+        if len(matched) >= total:  # "six of the six" robotik duruyor
+            skills = pick([
+                f"Every tool you list is already part of my daily work, {top} included.",
+                f"All of the tools in your posting are ones I use already, for example {top}.",
+            ], 4)
+        else:
+            skills = pick([
+                f"From the skills and tools in your posting, I already use {_num(len(matched))} of the "
+                f"{_num(total)} in my work, including {top}.",
+                f"I already work with {_num(len(matched))} of the {_num(total)} skills you list, for example {top}.",
+                f"Of the {_num(total)} tools you mention, {_num(len(matched))} are part of my normal work, like "
+                f"{top}.",
+            ], 4)
 
     # 4) Eğitim + araç (tek cümle, sona yakın)
-    edu = pick([f"I hold {P.EDUCATION}.", f"I have {P.EDUCATION}."], 5)
+    edu = pick([f"I hold {P.EDUCATION}.", f"On the academic side, I have {P.EDUCATION}.",
+                f"My education: {P.EDUCATION}."], 5)
     tool = pick([
         "Outside work I keep building small tools in Python, and one of them is the job-search assistant that "
         "found this posting for me.",
-        "I like to automate my own routine too: I found this posting with a small job-search tool I wrote myself.",
+        "Automating my own routine is a habit too: this posting came from a small job-search tool I wrote myself.",
+        "Funny enough, this posting reached me through a job-search tool I wrote in Python.",
     ] if tech else [
-        "I tend to notice repetitive work and build something that removes it. I even found this role with a "
-        "job-search assistant I built myself.",
-        "I like finding repetitive tasks and making them simpler, and I found this role with a small job-search "
-        "tool I built myself.",
+        "Repetitive work tends to catch my eye, and I usually build something to remove it. That is also how I "
+        "found this role, with a job-search assistant I built myself.",
+        "Making repetitive tasks simpler is something I enjoy, and this role actually reached me through a small "
+        "job-search tool I built myself.",
     ], 6)
     background = f"{edu} {tool}"
 
@@ -377,9 +381,7 @@ def verify_letter_pdf(path: str, L: dict) -> list:
             problems.append(f"{label} metinde okunamıyor: {needle!r}")
     if CLICHES.search(text):
         problems.append("klişe ifade var")
-    m = AI_TELLS.search(text)
-    if m:
-        problems.append(f"yapay zekâ kalıbı: {m.group(0)!r}")
+    problems += [f"yapay zekâ izi: {i}" for i in ai_style_issues(letter_text(L))]
     if re.search(r"algpt|/100\b|match report|playwright|bge-small", text):
         problems.append("bot/puan/teknik detay mektupta görünüyor")
     return problems

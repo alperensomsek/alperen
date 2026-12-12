@@ -140,14 +140,14 @@ EVIDENCE_TAGS = [
 EVIDENCE_FIRST = [
     "At Amazon I reviewed and classified products against EMEA and US marketplace regulations, safety standards "
     "and internal policies, to keep customers and sellers safe.",
-    "I built a browser-based automation tool that classifies safety policy violations automatically. It cut the "
-    "audit time per case from 5-10 minutes to 10-15 seconds and earned me Employee of the Month twice.",
+    "One thing I'm proud of is a browser-based tool that classifies safety policy violations by itself. Audit "
+    "time per case went from 5-10 minutes to 10-15 seconds, and it earned me Employee of the Month twice.",
     "Every month I analysed more than 1,000 cases in Python, built Power BI dashboards for the EMEA and US risk "
     "teams, and used root cause analysis (5 Whys) to fix audit errors that kept coming back.",
-    "I led an internal improvement project for OCR translations across more than four teams. Working with over 20 "
-    "colleagues on reporting for 400+ documents, we cut error rates by more than 90%.",
+    "On an internal OCR translation project I led the improvements across more than four teams. Together with "
+    "over 20 colleagues reporting on 400+ documents, we cut error rates by more than 90%.",
     "I also mentored more than 20 colleagues on internal processes through SOP-based sessions.",
-    "I wrote a Chrome extension with JavaScript and AI tools that became an internal tool at Amazon. It reached 99% "
+    "My Chrome extension, written with JavaScript and AI tools, became an internal tool at Amazon. It reached 99% "
     "keyword accuracy, cut manual review work by 97.5% and is used by more than 20 colleagues.",
     "As a data analyst intern at DenizBank I built 5+ Excel reports on sales and service quality for the retail and "
     "SME banking teams, which saved about two hours a week, and ran more than 20 service surveys.",
@@ -203,6 +203,13 @@ CV_EXPERIENCE = [
                 "Automated the classification of safety policy violations with a browser-based tool for team "
                 "productivity, cutting audit time from 5-10 minutes to 10-15 seconds per case. Recognized with "
                 "Employee of the Month (×2).",
+                # compliance / politika açısı
+                "Built a browser-based tool that auto-classifies safety policy violations, cutting policy audit time "
+                "from 5-10 minutes to 10-15 seconds per case. Recognized with Employee of the Month (×2).",
+                # verimlilik / operasyon açısı
+                "Raised team productivity with a browser-based automation tool for safety policy violations, which "
+                "cut audit time from 5-10 minutes to 10-15 seconds per case. Recognized with Employee of the Month "
+                "(×2).",
             ],
             [
                 "Analyzed 1,000+ cases monthly in Python and built Power BI dashboards for EMEA/US risk teams, "
@@ -213,6 +220,14 @@ CV_EXPERIENCE = [
                 "Built Power BI dashboards for EMEA/US risk teams and analyzed 1,000+ cases monthly in Python, "
                 "applying Root Cause Analysis (5 Whys) to resolve recurring audit errors across stakeholders and "
                 "vendors.",
+                # risk / kök neden açısı
+                "Traced recurring audit errors back to their root cause with the 5 Whys method (Root Cause "
+                "Analysis), working with stakeholders and vendors; analyzed 1,000+ cases monthly in Python and "
+                "reported to EMEA/US risk teams through Power BI dashboards.",
+                # veri / raporlama açısı
+                "Analyzed 1,000+ cases monthly in Python and turned the results into Power BI dashboards for "
+                "EMEA/US risk teams; used Root Cause Analysis (5 Whys) with stakeholders and vendors to stop "
+                "recurring audit errors.",
             ],
             [
                 "Led internal project improvements (OCR translations) across 4+ teams and collaborated with 20+ "
@@ -223,6 +238,12 @@ CV_EXPERIENCE = [
                 "Collaborated with 20+ cross-functional team members and led internal project improvements (OCR "
                 "translations) across 4+ teams for reporting on 400+ documents, helping to drop error rates by over "
                 "90%.",
+                # kalite / hata oranı açısı
+                "Improved the quality of OCR translations in an internal project across 4+ teams; with 20+ "
+                "cross-functional team members reporting on 400+ documents, error rates dropped by over 90%.",
+                # paydaş / koordinasyon açısı
+                "Coordinated 20+ cross-functional team members from 4+ teams on an internal OCR translation "
+                "project, including reporting on 400+ documents, which helped to drop error rates by over 90%.",
             ],
         ],
     },
@@ -235,11 +256,15 @@ CV_EXPERIENCE = [
                 "~2 h/week.",
                 "Saved ~2 h/week for Retail & SME banking teams by building 5+ Excel reports about sales and service "
                 "quality.",
+                "Prepared 5+ Excel reports tracking sales and service quality for Retail & SME banking teams, which "
+                "saved them ~2 h/week.",
             ],
             [
                 "Conducted 20+ service surveys for customer relations and the sustainability of business operations.",
                 "Supported customer relations and the sustainability of business operations by conducting 20+ service "
                 "surveys.",
+                "Ran 20+ service surveys that fed into customer relations work and the sustainability of business "
+                "operations.",
             ],
         ],
     },
@@ -280,6 +305,8 @@ CV_PROJECT = [
     "manual review workflows by 97.5% to improve efficiency and used by 20+ peers.",
     "Reduced the workload of manual review workflows by 97.5% to improve efficiency, achieving 99% keyword accuracy "
     "with data validation using JavaScript and AI tools; used by 20+ peers.",
+    "Written in JavaScript with help from AI tools; data validation keeps keyword accuracy at 99%, manual review "
+    "workflows need 97.5% less work, and the tool is used by 20+ peers.",
 ]
 
 CV_AWARDS = [

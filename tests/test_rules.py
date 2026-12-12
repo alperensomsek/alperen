@@ -28,7 +28,7 @@ def score(a, title, desc):
     (".NET Engineer", "Python, Excel"),
     ("Backend Developer", "Must know C++ and Python."),             # eski regex C++'ı yakalamıyordu
     ("Software Engineer", "3+ years with C# and .NET Core."),
-    ("Compliance Specialist", "Requirements: at least 5 years of experience in AML/KYC."),
+    ("Compliance Specialist", "Requirements: at least 6 years of experience in AML/KYC."),
     ("KYC Analyst", "Fluent German and English required. KYC AML Excel."),
     ("KYC Analyst with German", "KYC, AML"),
     ("Customer Operations Specialist", "Fluent Polish (C1) and English. Excel."),
@@ -46,6 +46,8 @@ def test_rejected(a, title, desc):
     ("Customer Operations Specialist", "Fluent English required. Polish is a nice to have. Excel, SQL, Turkish."),
     ("Turkish Speaking Customer Support Specialist", "Native Turkish, fluent English. Excel."),
     ("Data Analyst", "SQL, Python, Power BI, Excel. 2+ years of experience."),
+    ("Compliance Analyst", "Requirements: 4-5 years of experience in AML/KYC. Excel, SQL."),
+    ("Risk Analyst", "At least 5 years of experience in risk or compliance. Python, Excel."),
     ("Automation Specialist", "Python, JavaScript, Jira, CI/CD. You will automate manual workflows."),
     ("QA Automation Engineer", "Python, Selenium, Playwright, Jira. You will react quickly to incidents."),
 ])
@@ -211,6 +213,26 @@ def test_letters_vary_between_postings(a):
     assert len(openings) >= 3
 
 
+def test_letters_and_cvs_pass_ai_style_check_for_many_postings(a):
+    """Her cümle kombinasyonu: kalıp ifade yok, ritim tekdüze değil, üç cümle art arda aynı kelimeyle başlamıyor."""
+    from cv_builder import build_cv, cv_prose, verify_cv
+    from letters import build_letter, letter_text
+    from style_check import ai_style_issues
+    kinds = [("Junior Compliance Analyst", "• Analyse datasets with SQL and Python to find risk patterns\n"
+                                           "• Support internal audits and Power BI reporting\n"),
+             ("Turkish Speaking Customer Operations Specialist", "• Native Turkish and fluent English\n"
+                                                                "• Improve service quality and processes\n"),
+             ("Data Analyst", "• SQL, Python, Power BI dashboards\n• Ensure data quality and validation\n")]
+    for i in range(8):
+        for title, desc in kinds:
+            job = {"title": title, "company": f"Co{i}", "site": "linkedin", "url": f"https://x/{i}/{title}",
+                   "location": "Warsaw", "description": ENG + desc}
+            r = a.evaluate_job(job)
+            assert ai_style_issues(letter_text(build_letter(job, r, a.matcher))) == [], (title, i)
+            cv = build_cv(job, r.get("matched_skills", []))
+            assert verify_cv(cv) == [] and ai_style_issues(cv_prose(cv), check_rhythm=False) == [], (title, i)
+
+
 def test_domain_gap():
     from matcher import domain_gap
     assert domain_gap("Payroll Specialist with Turkish") == "payroll"
@@ -303,14 +325,14 @@ def test_cv_keeps_everything_and_adds_nothing(job):
 def test_cv_is_tailored():
     from cv_builder import build_cv, cv_text
     comp = build_cv(CV_JOBS[0])
-    assert "compliance experience" in comp["summary"] and "audit errors" in comp["summary"]
+    assert "ompliance" in comp["summary"] and "audit errors" in comp["summary"]
     assert "1,000+ cases monthly" in comp["summary"] and "risk management" in comp["summary"]
     # ilanı kopyalamaz: pozisyon/şirket adı ve ilan cümleleri CV metninde yok, ama PDF meta verisinde var
     text = cv_text(comp)
     assert "Junior Compliance Analyst" not in text and "Revolut" not in text
     assert "Monitor compliance KPIs" not in text and "Junior Compliance Analyst" in comp["keywords"]
     tr = build_cv(CV_JOBS[1])
-    assert "Native Turkish" in tr["summary"] and "error rates by over 90%" in tr["summary"]
+    assert tr["summary"].startswith("Native Turkish") and "error rates by over 90%" in tr["summary"]
     assert not re.search(r"[çğışöüÇĞİŞÖÜ]", cv_text(tr))                       # Türkçe ilanda da İngilizce CV
     dev = build_cv(CV_JOBS[2])
     assert dev["skills"][0][1][:2] == ["Python", "JavaScript"]                  # ilanda geçenler öne
@@ -327,6 +349,62 @@ def test_cv_follows_new_cv():
             assert fact in text, fact
         for gone in ["Kotlin", "Android Studio", "Ace of Spades", "8%", "marketplace regulations", "SOP-based"]:
             assert gone not in text, gone
+
+
+CV_ANCHORS = {  # her varyantta birebir kalması gereken bilgiler
+    0: ["5-10 minutes to 10-15 seconds", "Employee of the Month (×2)"],
+    1: ["1,000+ cases monthly", "Python", "Power BI", "EMEA/US", "Root Cause Analysis", "5 Whys", "vendors"],
+    2: ["OCR translations", "4+ teams", "20+ cross-functional", "400+ documents", "over 90%"],
+}
+
+
+def test_every_cv_variant_keeps_facts_and_sounds_human():
+    import profile_data as P
+    from style_check import ai_style_issues
+    for i, variants in enumerate(P.CV_EXPERIENCE[0]["bullets"]):
+        for v in variants:
+            for a in CV_ANCHORS[i]:
+                assert a in v.replace("translation project", "translations").replace(
+                    "OCR translation", "OCR translations"), (a, v)
+    for e in P.CV_EXPERIENCE + P.CV_VOLUNTEERING:
+        for variants in e["bullets"]:
+            nums = set(re.findall(r"\d+(?:[.,]\d+)?", variants[0]))
+            for v in variants:
+                assert set(re.findall(r"\d+(?:[.,]\d+)?", v)) == nums, v
+                assert ai_style_issues(v, check_rhythm=False) == [], v
+    for v in P.CV_PROJECT:
+        assert "99%" in v and "97.5%" in v and "used by 20+ peers" in v
+    for v in P.EVIDENCE_FIRST:
+        assert ai_style_issues(v, check_rhythm=False) == [], v
+
+
+def test_cvs_differ_between_postings():
+    from cv_builder import build_cv, base_cv, cv_prose, verify_cv
+    from style_check import ai_style_issues
+    jobs = CV_JOBS + [
+        {"url": "a", "title": "KYC Analyst", "description": "Quality checks, root cause investigations, risk."},
+        {"url": "b", "title": "Data Analyst", "description": "SQL, Python, dashboards, data quality, agile."},
+        {"url": "c", "title": "Operations Specialist", "description": "Improve processes and service quality."},
+    ]
+    cvs = [build_cv(j) for j in jobs]
+    summaries = {cv["summary"] for cv in cvs}
+    assert len(summaries) == len(jobs)                                          # hepsi farklı özet
+    base = base_cv()
+    changed = [sum(b not in base["experience"][0]["bullets"] for b in cv["experience"][0]["bullets"]) for cv in cvs]
+    assert sum(1 for c in changed if c) >= 3                                    # maddeler de gerçekten değişiyor
+    for cv in cvs:
+        assert verify_cv(cv) == []
+        assert ai_style_issues(cv_prose(cv), check_rhythm=False) == []
+        assert not re.search(r"\bI\b", cv["summary"])                           # CV'de birinci şahıs yok
+        assert "Power BI, Power BI" not in cv["summary"] and cv["summary"].count("Power BI") <= 2
+
+
+def test_requirement_years_line_is_not_quoted():
+    from matcher import extract_requirements
+    reqs = extract_requirements("• 1-2 years of experience in compliance or audit; strong Excel\n"
+                                "1. Analyse large datasets with SQL and Python to find risk patterns")
+    assert all(not r.lower().startswith(("years", "1-2")) for r in reqs)
+    assert reqs[0].startswith("Analyse large datasets")
 
 
 def test_cv_detects_fabrication():

@@ -111,7 +111,11 @@ def extract_requirements(desc: str, limit: int = 40) -> list:
     parts = re.split(r"\n+|(?<=[.;!?])\s+(?=[A-Z])|\s+[•·▪●◦]\s+", desc or "")
     out, seen = [], set()
     for p in parts:
-        t = re.sub(r"^[\s•·▪●◦\-–*\d.)]+", "", p).strip()
+        # Madde işaretlerini ve "1." / "2)" numaralarını at; "1-2 years" gibi rakamlı başlangıçları koru.
+        t = re.sub(r"^(?:[\s•·▪●◦\-–*]+|\d{1,2}[.)]\s+)+", "", p).strip()
+        # "1-2 years of experience in X" yalnızca yıl şartı: bir başarıyla "kanıtlanamaz" (yıl zaten elemede bakıldı).
+        if re.match(r"^(at least |min(imum)?\.? |over )?\d{1,2}\s*(\+|-|–|to)?\s*\d{0,2}\+?\s*(years?|yrs?)\b", t, re.I):
+            continue
         if not (30 <= len(t) <= 220) or not REQ_HINT.search(t) or REQ_SKIP.search(t):
             continue
         ascii_ratio = sum(c.isascii() for c in t) / len(t)

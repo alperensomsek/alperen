@@ -28,9 +28,10 @@ scraper.py (gerçek Chrome, sayfalama)  →  analyzer.py (eleme)  →  matcher.p
 | Indeed | yalnızca 1. sayfa | 2. sayfa giriş istiyor |
 | RocketJobs | yalnızca ~50 ilan | sayfa yok |
 
-- **Şirket kariyer sayfaları** ([company_sites.py](company_sites.py)): ~200 şirketin kendi kariyer sayfası (Google, Microsoft, Allegro, bankalar, Big4, FMCG, ilaç, lojistik…) `companies` klasöründe, en sonda taranır.
+- **Şirket kariyer sayfaları** ([company_sites.py](company_sites.py)): ~390 şirketin kendi kariyer sayfası (Google, Microsoft, Allegro, bankalar, Big4, FMCG, ilaç, lojistik…) `companies` klasöründe, en sonda taranır. 12.12.2026'da Polonya'da ofisi/merkezi olan 192 şirket eklendi. Her biri gerçek Chrome'la ya da ilan sisteminin API'siyle (Workday, SmartRecruiters, Greenhouse, Ashby) doğrulandı; ilansız tanıtım sayfaları eklenmedi. Liste uzadığı için şirket taraması bir günde bitmezse ertesi gün kaldığı yerden sürer.
   - Her site farklı bir altyapı kullandığı için (Workday, Oracle HCM, Phenom, SuccessFactors, Taleo, Eightfold, SmartRecruiters, Greenhouse, Lever, Ashby) site başına seçici yerine **genel ilan linki algılayıcısı** kullanılır. Gömülü iframe'ler de taranır.
   - **Konum kapısı:** bazı sitelerin URL'deki konum filtresi çalışmıyor. Kartında açıkça yurt dışı yazan ilanların detayı açılmaz. Detayda Polonya'ya (ya da Avrupa geneli uzaktan çalışmaya) dair kanıt yoksa ilan atlanır. Sağlık raporunda "yurtdışı" sütunu.
+  - Linkler 12.12.2026'da gerçek Chrome'la tek tek açılıp doğrulandı. Ölü alan adları, 404'ler ve filtreyi yok sayan adresler düzeltildi (ör. Workday sitelerinde Polonya filtresinin parametre adı şirkete göre değişiyor: `locationCountry`, `Location_Country`, `Country`).
   - Şirket sitelerinde en fazla `COMPANY_MAX_PAGES` (3) sayfa gezilir. Yeni şirket eklemek için listeye bir `(ad, url)` satırı yeterli.
   - Bilinen bir sitenin seçicisi hiç ilan bulamazsa (site yapısı değişmişse) genel algılayıcı yedek olarak devreye girer.
 - **Durma koşulları:** yeni ilan çıkmayınca, üst üste 2 sayfanın tamamı önceki günlerde görülmüşse ya da `MAX_PAGES` (10) dolunca durur. İlk çalışma derine iner, sonraki günler sadece yeni ilanlara kadar gider.
@@ -47,7 +48,7 @@ scraper.py (gerçek Chrome, sayfalama)  →  analyzer.py (eleme)  →  matcher.p
   - Kuyrukta bekleyen eski ilanlar da gönderimden önce yeniden kontrol edilir.
 - Lehçe ya da İngilizce/Türkçe dışında yazılmış ilanlar elenir.
 - Lehçe (B2+), Almanca vb. dil şartı olan ilanlar elenir.
-- 3 yıldan fazla tecrübe isteyen, Senior/Manager/Lead, staj ve Java/.NET/SAP gibi teknolojiler içeren ilanlar elenir.
+- 5 yıldan fazla tecrübe isteyen (`MAX_YEARS_EXPERIENCE`), Senior/Manager/Lead, staj ve Java/.NET/SAP gibi teknolojiler içeren ilanlar elenir.
 
 **3. Çevrimdışı AI puanı** ([matcher.py](matcher.py))
 - Model `BAAI/bge-small-en-v1.5` (~67 MB, CPU). API, kota ve internet gerektirmez.
@@ -62,7 +63,8 @@ scraper.py (gerçek Chrome, sayfalama)  →  analyzer.py (eleme)  →  matcher.p
 - **Dürüst açık:** başlıktaki ana alan CV'nde yoksa (payroll, accounting, sales…) mektup bunu açıkça söyler ve aktarılabilir deneyimi gösterir. O alanla ilgili şartlar zayıf bir kanıtla eşleştirilmez. Bu ilanların puanı da 72 ile sınırlanır (Telegram'da "no direct payroll experience" yazar).
 - **Şartınız → deneyimim:** model ilandan şart cümlelerini çıkarır ("is a plus" maddeleri hariç), CV'ne yeterince benzeyen 2-3 tanesini alıntılar ve altına birinci şahısla kanıtı yazar. Kanıt yoksa şart yazılmaz.
 - **Beceri sayısı:** puan yerine sayılan şey yazılır: "I already work with six of the eight skills you list".
-- **İnsan yazısı gibi:** B2 düzeyinde sade İngilizce. Cümleler ilandan ilana değişir. Üretimden sonra PDF'te yapay zekâ metinlerine özgü kalıplar (delve, passionate, leverage, furthermore…) aranır, bulunursa konsola uyarı yazılır.
+- **İnsan yazısı gibi** ([style_check.py](style_check.py), CV ile ortak): B2 düzeyinde sade İngilizce. Cümleler ilandan ilana değişir. Her üretimde AI dedektörlerinin baktığı şeyler kontrol edilir: kalıp kelimeler (delve, leverage, spearheaded, streamlined, utilize…), uzun tire, tekdüze cümle uzunluğu, art arda aynı kelimeyle başlayan cümleler. Sorun bulunursa konsola uyarı yazılır; testler 24 farklı kombinasyonu bununla denetler.
+  - Not (12.12.2026): ZeroGPT, orijinal CV'yi ve elle yazılmış doğal mektup denemelerini de %100 "AI" saydı; 1776 tarihli bir metni %0. Bu tür siteler CV/mektup türünü işaretliyor, o yüzden bota bağlanmadı.
 - İş arama aracın sona yakın tek cümleyle anılır.
 - Her iddia [profile_data.py](profile_data.py)'den (CV) gelir (`EVIDENCE_FIRST`). Uydurma beceri ya da rakam yoktur. **Göndermeden önce her mektubu oku:** imza senin.
 
@@ -70,7 +72,8 @@ scraper.py (gerçek Chrome, sayfalama)  →  analyzer.py (eleme)  →  matcher.p
 - **Düzen:** `cv-alperen-simsek.pdf` ile aynı (US Letter, Arial, ortalanmış başlıklar, sağa yaslı yer/tarih, başlıkta e-posta/LinkedIn/GitHub, altta GDPR onayı). Değişen yalnızca yazılardır.
 - **Dosya adı:** `cv-alperen-1-simsek.pdf`, `cv-alperen-2-simsek.pdf`… Numara her gönderimde bir artar ve şifreli hafızada (`state.json.enc`) tutulur. Gönderim başarısız olursa numara geri alınır.
 - **Ne değişir:**
-  - Özet paragrafı: ilanın alanına (compliance/risk, veri, otomasyon, operasyon) en yakın gerçek Amazon deneyimiyle açılır, ilanın istediği CV becerileri seçilir. İlan Türkçe istiyorsa "Native Turkish speaker" eklenir.
+  - Özet paragrafı: ilanın alanına (compliance/risk, veri, otomasyon, operasyon) göre her alan için 3 farklı açılıştan biri, 3 eğitim ve 3 beceri cümlesinden biri seçilir (aynı ilan hep aynı metni alır, farklı ilanlar farklısını). İlanın istediği ve CV'de gerçekten olan yöntemler (risk management, Root Cause Analysis, data validation, quality assurance…) öne çıkar. İlan Türkçe istiyorsa özet "Native Turkish…" ile **başlar**.
+  - Maddeler: her Amazon maddesinin compliance/risk, veri ve süreç/kalite açısından yazılmış ayrı varyantları var; ilanın alanına uyan açı seçilir.
   - **İlan kopyalanmaz:** CV her zaman İngilizcedir (Türkçe isteyen ilanlarda da). İlan cümleleri alıntılanmaz, beceriler ilanın sırasıyla değil CV'nin sabit sırasıyla yazılır. Pozisyon ve şirket adı CV metninde geçmez, yalnızca PDF meta verisinde durur.
   - Maddeler: her madde için aynı bilgiyi farklı bir vurguyla anlatan 2-3 varyant var ([profile_data.py](profile_data.py) `CV_EXPERIENCE`). İlanın kelimeleriyle başlayan varyant seçilir. Maddelerin ve becerilerin sırası ilana göre değişir.
 - **Ek bilgiler:** CV'de yazmayan ama onayladığın iki bilgi (ürünlerin EMEA/US mevzuatına göre incelenmesi, 20+ kişiye SOP ile mentorluk) yalnızca eşleştirmede ve cover letter'da kullanılır. İlana özel CV, CV'nin kendi içeriğine bağlı kalır.

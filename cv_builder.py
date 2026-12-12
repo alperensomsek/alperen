@@ -72,6 +72,83 @@ FOCUS = {
                    "process improvement, quality assurance and risk management"),
 }
 
+# Özetteki "ne işte iyi" kısmı: CV'de BİREBİR geçen yöntemler; ilan hangilerini istiyorsa onlar öne çıkar.
+METHODS = [
+    ("risk management", r"\brisk"),
+    ("quality assurance", r"quality assurance|\bqa\b|quality control|quality check"),
+    ("Root Cause Analysis", r"root[- ]cause|5 whys|investigat"),
+    ("process improvement", r"process improvement|continuous improvement|improv\w+ (the )?process|optimi[sz]"),
+    ("data validation", r"data (validation|quality|accuracy|integrity)|validat"),
+    ("Power BI dashboards", r"dashboard|power ?bi|visuali[sz]"),
+    ("automation", r"automat"),
+    ("Agile/Kanban", r"\bagile\b|kanban|scrum"),
+]
+METHOD_DEFAULTS = {
+    "compliance": ["risk management", "quality assurance", "Root Cause Analysis"],
+    "data": ["Power BI dashboards", "data validation", "process improvement"],
+    "automation": ["automation", "data validation", "process improvement"],
+    "operations": ["process improvement", "quality assurance", "risk management"],
+}
+
+# Maddelerde varyant seçerken ilanın alanına ait kelimeler biraz daha ağır basar (6 harflik kökler).
+FOCUS_BOOST = {
+    "compliance": "policy violat audit risk safety compli classi root",
+    "data": "analyz analys python dashbo power report data",
+    "automation": "automa tool browse develo javasc built",
+    "operations": "produc improv quality error coordi team process",
+}
+
+# Özet cümleleri: her alan için birkaç açılış. Aynı ilan hep aynı metni alır, farklı ilanlar farklısını.
+# Hepsi yalnızca CV'deki bilgileri kullanır; kalıp kelime (leverage, spearheaded...) yok.
+LEADS = {
+    "compliance": [
+        "Analytical professional with 2 years of compliance experience at Amazon, analyzing 1,000+ cases monthly "
+        "for EMEA/US risk teams and resolving recurring audit errors",
+        "Compliance Associate with 2 years at Amazon, analyzing 1,000+ cases monthly for EMEA/US risk teams and "
+        "tracing recurring audit errors to their root cause",
+        "2 years of compliance experience at Amazon: safety policy reviews, 1,000+ cases monthly for EMEA/US risk "
+        "teams and fixing recurring audit errors at the source",
+    ],
+    "data": [
+        "Analytical professional with 2 years of experience at Amazon, analyzing 1,000+ cases monthly in Python and "
+        "building Power BI dashboards for EMEA/US risk teams",
+        "Analyst with 2 years at Amazon, working in Python on 1,000+ cases monthly and building Power BI dashboards "
+        "for EMEA/US risk teams",
+        "2 years at Amazon turning 1,000+ cases monthly into Python analysis and Power BI dashboards for EMEA/US "
+        "risk teams",
+    ],
+    "automation": [
+        "Analytical professional with 2 years of experience at Amazon, developing a browser-based automation tool "
+        "that cut audit time from 5-10 minutes to 10-15 seconds per case",
+        "Analyst who automates manual work; in 2 years at Amazon built a browser-based tool that cut audit time "
+        "from 5-10 minutes to 10-15 seconds per case",
+        "2 years at Amazon automating manual review work, including a browser-based tool that cut audit time from "
+        "5-10 minutes to 10-15 seconds per case",
+    ],
+    "operations": [
+        "Analytical professional with 2 years of experience at Amazon, leading internal project improvements "
+        "across 4+ teams that helped to drop error rates by over 90%",
+        "2 years at Amazon improving how work gets done, including an OCR translation project across 4+ teams "
+        "that cut error rates by over 90%",
+        "Process-minded analyst with 2 years at Amazon; led internal improvements across 4+ teams that dropped "
+        "error rates by over 90%",
+    ],
+}
+EDUCATION_LINES = [
+    "Master's degree in Computer Science and Bachelor's degree in Mathematics.",
+    "Holds a Master's in Computer Science (GPA 4.75/5.0) and a Bachelor's in Mathematics.",
+    "Master's in Computer Science, Bachelor's in Mathematics.",
+]
+SKILL_LINES = [
+    "Skilled in {skills} for {methods}.",
+    "Works with {skills} every day; strongest in {methods}.",
+    "Uses {skills} for {methods}.",
+]
+TURKISH_LINES = [
+    "Native Turkish speaker with fluent English (C1).",
+    "Native Turkish, fluent English (C1).",
+]
+
 
 # ---------------------------------------------------------------------------
 # Yardımcılar
@@ -162,17 +239,14 @@ def base_cv() -> dict:
     }
 
 
-# Özetin açılışı: ilanın alanına en yakın gerçek Amazon deneyimi öne çıkar (ilan metni kopyalanmaz).
-LEADS = {
-    "compliance": "Analytical professional with 2 years of compliance experience at Amazon, analyzing 1,000+ cases "
-                  "monthly for EMEA/US risk teams",
-    "data": "Analytical professional with 2 years of experience at Amazon, analyzing 1,000+ cases monthly in Python "
-            "and building Power BI dashboards for EMEA/US risk teams",
-    "automation": "Analytical professional with 2 years of experience at Amazon, developing a browser-based "
-                  "automation tool that cut audit time from 5-10 minutes to 10-15 seconds per case",
-    "operations": "Analytical professional with 2 years of experience at Amazon, leading internal project "
-                  "improvements across 4+ teams that helped to drop error rates by over 90%",
-}
+def _seed(job: dict) -> int:
+    """Aynı ilan hep aynı CV'yi alır; farklı ilanlar farklı cümle kombinasyonlarını."""
+    import hashlib
+    return int(hashlib.sha1(f"{job.get('url')}|{job.get('title')}|{job.get('company')}".encode()).hexdigest(), 16)
+
+
+def _pick(options: list, seed: int, slot: int):
+    return options[(seed >> (slot * 4)) % len(options)]
 
 
 def job_focus(job: dict) -> str:
@@ -203,13 +277,25 @@ def tailored_summary(job: dict) -> str:
             wanted.append(name)
     skills = sorted(wanted, key=order.index)
     focus = job_focus(job)
-    turkish = " Native Turkish speaker with fluent English (C1)." if re.search(r"\bturkish\b", text) else ""
-    return (f"{LEADS[focus]}. Master's degree in Computer Science and Bachelor's degree in Mathematics. Skilled in "
-            f"{_join(skills)} for {FOCUS[focus][1]}.{turkish} {P.CV_WORK_PERMIT}")
+    seed = _seed(job)
+    # İlanın istediği (ve CV'de gerçekten olan) yöntemler önce; yetmezse alanın varsayılanları.
+    methods = [name for name, pat in METHODS if re.search(pat, text)]
+    methods = methods + [m for m in METHOD_DEFAULTS[focus] if m not in methods]
+    # Beceri listesinde zaten geçen şey ("Power BI" / "Power BI dashboards") iki kez yazılmasın.
+    methods = [m for m in methods if not any(m.lower().startswith(s.lower()) for s in skills)][:3]
+    lead = _pick(LEADS[focus], seed, 0) + "."
+    edu = _pick(EDUCATION_LINES, seed, 1)
+    skill_line = _pick(SKILL_LINES, seed, 2).format(skills=_join(skills), methods=_join(methods))
+    if re.search(r"\bturkish\b", text):  # dil şartı ilk elemede bakılan şey: en başa
+        return f"{_pick(TURKISH_LINES, seed, 3)} {lead} {edu} {skill_line} {P.CV_WORK_PERMIT}"
+    return f"{lead} {edu} {skill_line} {P.CV_WORK_PERMIT}"
 
 
 def build_cv(job: dict, matched_skills: list | None = None) -> dict:
+    focus = job_focus(job) if (job.get("title") or job.get("description")) else "operations"
     weights = job_weights(job)
+    for stem in FOCUS_BOOST[focus].split():  # alanın kelimeleriyle başlayan varyant öne geçsin
+        weights[stem] = weights.get(stem, 0) + 2.0
     job_text = f"{job.get('title', '')}\n{job.get('description', '')}".lower()
     role = _clean_title(job.get("title") or "")
     company = _clean_company(job.get("company"))
@@ -247,6 +333,12 @@ def cv_text(cv: dict) -> str:
     parts += [f"{label}: " + ", ".join(items) for label, items in cv["skills"]]
     parts += [f"{l} {lvl}" for l, lvl in cv["languages"]]
     return "\n".join(parts)
+
+
+def cv_prose(cv: dict) -> str:
+    """Yalnızca yazı içeriği (özet, maddeler, proje): üslup kontrolü için; tarih/başlık satırları hariç."""
+    bullets = [b for e in cv["experience"] + cv["volunteering"] for b in e.get("bullets", [])]
+    return "\n".join([cv["summary"], *bullets, cv["project"]])
 
 
 def _fold(t: str) -> str:
@@ -484,7 +576,9 @@ def write_cv_pdf(job: dict, number: int, matched_skills: list | None = None, out
         if pdf.page_no() == 1:
             break
     pdf.output(path)
-    pdf_problems = verify_cv_pdf(path, cv)
+    from style_check import ai_style_issues
+    pdf_problems = verify_cv_pdf(path, cv) + [f"yapay zekâ izi: {i}" for i in
+                                             ai_style_issues(cv_prose(cv), check_rhythm=False)]
     if pdf_problems:
         print(f"   ⚠️ CV PDF kontrolü ({os.path.basename(path)}): " + "; ".join(pdf_problems))
     return path
