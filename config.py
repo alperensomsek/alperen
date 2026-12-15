@@ -56,3 +56,7 @@ SENT_TTL_DAYS = 180
 # 🏢 FİRMA AYARLARI
 # ==========================================
 BLACK_LIST_COMPANIES = []  # Bu şirketlerin ilanları gönderilmez (küçük/büyük harf duyarsız)
+
+# Güvenlik/gizlilik: public repoda Actions logları herkese açık. GitHub'da çalışırken ilan başlığı, şirket ve PDF adı
+# loga yazılmaz, yalnızca sayılar. Ayrıntılı log için VERBOSE_LOG=true (yerelde her zaman ayrıntılı).
+PUBLIC_LOG = os.getenv("GITHUB_ACTIONS") == "true" and not _env_bool("VERBOSE_LOG", False)

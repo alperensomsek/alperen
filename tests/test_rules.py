@@ -91,7 +91,9 @@ def test_sent_dedup_by_title_and_company(tmp_path, monkeypatch):
     s = JobState(path=str(tmp_path / "state.json"))
     s.mark_sent("Python Developer (m/f/d)", "See Link", "https://x/1")
     assert s.is_sent("Python Developer", "Unknown")            # şirket bilinmiyor → başlık yeter
-    assert s.is_sent("Python Developer - Hybrid", "IT House")  # önce şirketsiz gönderilmişti
+    # Güvenlik (15.12.2026): şirketsiz gönderilmiş bir ilan, aynı başlıklı başka şirket ilanlarını artık gizlemez
+    # (sahte bir ilanla gerçek ilanları susturma açığı).
+    assert not s.is_sent("Python Developer - Hybrid", "IT House")
     s.mark_sent("Data Analyst", "Allegro", "https://x/2")
     assert s.is_sent("Data Analyst (k/m)", "Allegro sp. z o.o.")
     assert not s.is_sent("Data Analyst", "Revolut")

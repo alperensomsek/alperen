@@ -224,7 +224,9 @@ class JobState:
         # Şirket bilinmiyorsa (ya da daha önce bilinmeden gönderildiyse) başlık tek başına yeter.
         if not normalize_company(company):
             return norm_title in self._sent_titles
-        return f"{norm_title}|" in self.sent
+        # Güvenlik: şirket biliniyorsa yalnızca aynı başlık+şirket eşleşir. Eskiden şirketi boş görünen tek bir
+        # (sahte) ilan, aynı başlıklı TÜM şirketlerin ilanlarını aylarca gizleyebiliyordu.
+        return False
 
     def mark_sent(self, title: str, company: str, url: str):
         fp = fingerprint(title, company)
