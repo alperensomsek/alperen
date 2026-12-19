@@ -19,7 +19,8 @@ scraper.py (gerçek Chrome, sayfalama)  →  analyzer.py (eleme)  →  matcher.p
 | TheProtocol | `pageNumber=` | 10 sayfa, 492 ilan |
 | NoFluffJobs | `page=` | 6 sayfa, 100 ilan |
 | Talent.com | `p=` | 6 sayfa |
-| JobLeads, CareersInPoland, JustJoin | `page=` | ✓ |
+| JobLeads, CareersInPoland, JustJoin, eFinancialCareers | `page=` | ✓ |
+| Jooble | `p=` | ✓ (20.12.2026 eklendi) |
 | Michael Page | `page=` (0'dan başlar) | ✓ |
 | Pracuj.pl | `pn=` | ✓ |
 | LinkedIn | herkese açık guest API, 10'ar ilan | 25 sayfaya kadar (250 ilan) |

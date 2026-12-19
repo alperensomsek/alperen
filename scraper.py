@@ -279,6 +279,10 @@ def _read_detail(page, url: str, fallback_title: str) -> dict | None:
             description = ""
     if len(description) < 100:
         return None
+    # Süresi dolmuş / kaldırılmış ilan sayfası (ör. eFinancialCareers "Oops! We lost you")
+    if re.search(r"^(oops|page not found|404|not found|job (is )?(no longer|not) available|"
+                 r"strona nie (istnieje|została znaleziona)|oferta (wygasła|nieaktualna))", title.strip(), re.I):
+        return None
     return {
         "title": re.sub(r"\s+", " ", title)[:150],
         "company": re.sub(r"\s+", " ", company.split("\n")[0])[:80] or "Unknown",
@@ -333,6 +337,8 @@ CARD_SELECTORS = {
     "xpatjobs.com": "a[href*='/job/']",
     "revolut.com": "a[href*='/careers/position/']",
     "jobs.ikea.com": "a[href*='/praca/']",
+    "jooble.org": "a[href*='/desc/'], a[href*='/away/']",
+    "efinancialcareers.com": "a[href*='.id']",
 }
 # Linki olmayan, ilanı kartta gösteren siteler: kart metninden iş kaydı üretilir.
 CARD_MODE = {
@@ -346,9 +352,11 @@ DETAIL_URL_RE = {
     "jobs.ikea.com": r"/praca/.", "glassdoor.com": r"jobListing\.htm|/job-listing/", "hiringcafe.com": r"/job/.",
     "randstad.pl": r"/jobs/[^/]+_[^/]+_\d+", "hays.": r"/job-detail/", "indeed.com": r"/rc/clk|/viewjob|/pagead/clk",
     "talent.com": r"id=", "amazon.jobs": r"/jobs/\d+", "careersinpoland.com": r"/job/\d+", "jobleads.com": r"/job/.",
+    "jooble.org": r"/(desc|away)/-?\d+", "efinancialcareers.com": r"/jobs-[^/?#]+\.id\d+",
 }
 # Ağır SPA siteleri: kartların yüklenmesini daha uzun bekle.
-SLOW_SITES = ("hays.", "hiringcafe", "devire", "justjoin", "theprotocol", "bulldogjob", "revolut", "amazon.jobs", "glassdoor")
+SLOW_SITES = ("hays.", "hiringcafe", "devire", "justjoin", "theprotocol", "bulldogjob", "revolut", "amazon.jobs", "glassdoor",
+              "jooble", "efinancialcareers")
 # Sayfalama yöntemi (14.11.2026'da canlı test edildi):
 #   ("param", anahtar, 2.sayfa değeri, adım) | ("click", buton seçici) | ("linkedin",) | ("none",)
 PAGINATION = {
@@ -360,6 +368,8 @@ PAGINATION = {
     "careersinpoland.com": ("param", "page", 2, 1),
     "michaelpage.pl": ("param", "page", 1, 1),      # 0'dan başlıyor
     "justjoin.it": ("param", "page", 2, 1),
+    "efinancialcareers.com": ("param", "page", 2, 1),   # 20.12.2026 test edildi: ?page=2 sonraki 15 ilan
+    "jooble.org": ("param", "p", 2, 1),
     "linkedin.com": ("linkedin",),                   # guest API, sayfa başına 10 ilan (start=0,10,20...)
     "glassdoor.com": ("click", "button[data-test='load-more']"),
     "amazon.jobs": ("click", "button[aria-label*='next' i]"),
@@ -763,6 +773,11 @@ ALL_JOB_LINKS = {
         # Word: LinkedIn "search-results" (giriş ister) -> aynı filtrelerle herkese açık arama (son 24 saat, maaş, Easy Apply)
         "https://www.linkedin.com/jobs/search/?geoId=102560051&f_TPR=r86400&sortBy=DD",
         "https://www.linkedin.com/jobs/search/?geoId=102560051&f_TPR=r86400&f_AL=true&sortBy=DD",
+        # 20.12.2026'da Alperen'in eklediği siteler
+        "https://pl.indeed.com/jobs?q=&l=warszawa%2C+mazowieckie&fromage=14&radius=25&sc=0kf%3Aattr%28CF3CP%29%3B&sort=date",
+        "https://pl.jooble.org/SearchResult?date=3&jt=1&loc=8&rgns=Warszawa&salaryMin=5000&salaryRate=3",
+        "https://www.efinancialcareers.com/jobs/in-warsaw,-poland",
+        "https://justjoin.it/job-offers/warszawa?employment-types=permanent&working-times=full-time&experience-levels=junior,mid&published-date=30&languages=en",
         "https://hiringcafe.com/saved?feed=all&unread=0&filters=%7B%22locations%22%3A%5B%7B%22id%22%3A%226hk1yZQBoEtHp_8UlzB9%22%2C%22types%22%3A%5B%22locality%22%5D%2C%22address_components%22%3A%5B%7B%22long_name%22%3A%22Warsaw%22%2C%22short_name%22%3A%22Warsaw%22%2C%22types%22%3A%5B%22locality%22%5D%7D%2C%7B%22long_name%22%3A%22Mazovia%22%2C%22short_name%22%3A%2278%22%2C%22types%22%3A%5B%22administrative_area_level_1%22%5D%7D%2C%7B%22long_name%22%3A%22Poland%22%2C%22short_name%22%3A%22PL%22%2C%22types%22%3A%5B%22country%22%5D%7D%5D%2C%22geometry%22%3A%7B%22location%22%3A%7B%22lat%22%3A52.22977%2C%22lon%22%3A21.01178%7D%7D%2C%22formatted_address%22%3A%22Warsaw%2C+Mazovia%2C+PL%22%2C%22population%22%3A1702139%2C%22options%22%3A%7B%22radius%22%3A25%2C%22radius_unit%22%3A%22miles%22%2C%22ignore_radius%22%3Afalse%7D%7D%5D%2C%22seniorityLevel%22%3A%5B%22No+Prior+Experience+Required%22%2C%22Entry+Level%22%5D%2C%22excludedLanguageRequirements%22%3A%5B%22polish%22%5D%2C%22languageRequirements%22%3A%5B%22english%22%5D%7D"
     ]
 }
