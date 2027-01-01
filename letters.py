@@ -4,11 +4,11 @@ Kurallar (ALPEREN_COVER_LETTER_FEEDBACK.md'ye göre):
   * Birinci tekil şahıs, Alperen imzalı. Asistan/bot, puan, "match report" kutusu, teknik terim
     (Playwright, model adı...) YOK.
   * İlk paragraf ilk eleme filtresini geçirenle başlar: anadil Türkçe (ilan Türkçe istiyorsa),
-    C1 İngilizce, çalışma izni gerekmiyor, Amazon'da 2 yıl compliance.
+    B2 (advanced) İngilizce, çalışma izni gerekmiyor, Amazon'da 2 yıl compliance.
   * Başlıktaki ana alan CV'de yoksa (ör. payroll) bu açıkça söylenir; o alanla ilgili şartlar
     zayıf kanıtla eşleştirilmez, aktarılabilir deneyim gösterilir.
   * "Şartınız → deneyimim" düzeni korunur; kanıt yoksa şart hiç yazılmaz.
-  * Kendi yaptığı iş arama aracı yalnızca bir cümleyle, sona yakın anılır.
+  * İlanın nasıl bulunduğu (iş arama aracı/bot) mektupta HİÇ geçmez.
   * B2 seviyesinde sade İngilizce; ilanlar arasında cümleler değişir (hepsi aynı şablon gibi
     görünmesin); yapay zekâ metinlerine özgü kalıp ifadeler (delve, passionate, leverage...)
     üretimden sonra PDF'te aranır.
@@ -168,24 +168,25 @@ def build_letter(job: dict, result: dict, matcher=None) -> dict:
         f"I'm writing to apply for the {role} job{at}" + (f", which I came across {where}" if where else "") + ".",
     ], 0)
     amazon = pick([
-        "For the last two years I was a Compliance Associate at Amazon Corporate Services Poland, checking products "
-        "against EMEA and US regulations and safety standards, so accuracy was part of my daily work.",
+        "For the last two years I was a Compliance Associate at Amazon Corporate Services Poland, checking more than "
+        "1,000 products a month against EMEA and US regulations and safety standards, so accuracy was part of my "
+        "daily work.",
         "I worked for two years at Amazon Corporate Services Poland as a Compliance Associate. I reviewed "
         "products against EMEA and US rules every day, and getting the details right was a normal part of "
         "the job.",
     ], 1)
     if turkish:
         langs = pick([
-            "I'm a native Turkish speaker with C1 English, and I don't need a work permit in Poland.",
-            "Turkish is my native language, my English is at C1 level, and I can work in Poland without a "
-            "work permit.",
+            "I'm a native Turkish speaker with advanced (B2) English, and I don't need a work permit in Poland.",
+            "Turkish is my native language, my English is at an advanced (B2) level, and I can work in Poland "
+            "without a work permit.",
         ], 2)
         opening = f"{first} {langs} {amazon}"
     else:
         langs = pick([
-            "My English is at C1 level, Turkish is my native language, and I don't need a work permit in Poland.",
-            "English is my working language at C1 level, and since I graduated from a Polish university, I can "
-            "work here without a work permit.",
+            "My English is advanced (B2), Turkish is my native language, and I don't need a work permit in Poland.",
+            "Since I hold a master's degree from a Polish university, I can work here without a work permit, "
+            "and English is my working language at an advanced (B2) level.",
         ], 2)
         opening = f"{first} {amazon} {langs}"
 
@@ -239,21 +240,10 @@ def build_letter(job: dict, result: dict, matcher=None) -> dict:
                 f"{top}.",
             ], 4)
 
-    # 4) Eğitim + araç (tek cümle, sona yakın)
+    # 4) Eğitim (tek cümle, sona yakın)
     edu = pick([f"I hold {P.EDUCATION}.", f"On the academic side, I have {P.EDUCATION}.",
                 f"My education: {P.EDUCATION}."], 5)
-    tool = pick([
-        "Outside work I keep building small tools in Python, and one of them is the job-search assistant that "
-        "found this posting for me.",
-        "Automating my own routine is a habit too: this posting came from a small job-search tool I wrote myself.",
-        "Funny enough, this posting reached me through a job-search tool I wrote in Python.",
-    ] if tech else [
-        "Repetitive work tends to catch my eye, and I usually build something to remove it. That is also how I "
-        "found this role, with a job-search assistant I built myself.",
-        "Making repetitive tasks simpler is something I enjoy, and this role actually reached me through a small "
-        "job-search tool I built myself.",
-    ], 6)
-    background = f"{edu} {tool}"
+    background = edu
 
     closing = pick([
         "I would welcome a short call to talk about the role. Thank you for your time.",
@@ -395,8 +385,8 @@ def verify_letter_pdf(path: str, L: dict) -> list:
     if CLICHES.search(text):
         problems.append("klişe ifade var")
     problems += [f"yapay zekâ izi: {i}" for i in ai_style_issues(letter_text(L))]
-    if re.search(r"algpt|/100\b|match report|playwright|bge-small", text):
-        problems.append("bot/puan/teknik detay mektupta görünüyor")
+    if re.search(r"algpt|/100\b|match report|playwright|bge-small|job-search|iş arama", text):
+        problems.append("bot/puan/teknik detay ya da iş arama aracı mektupta görünüyor")
     return problems
 
 

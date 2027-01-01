@@ -132,6 +132,7 @@ def test_cover_letter_and_caption(a, tmp_path):
     from letters import letter_text
     body = letter_text(L)
     assert "ALgpt" not in body and "/100" not in body                         # bot ve puan yok
+    assert not re.search(r"job-search|search tool|search assistant|reached me|iş arama", body)  # araç anılmaz
     assert "LinkedIn" in body and "Revolut" in body and body.rstrip().endswith("Alperen Osman Simsek")
     assert " I " in body or body.count("I'm") or body.count("I am")         # birinci şahıs
     assert len(L["pairs"]) >= 2 and all(q in desc for q, _ in L["pairs"])   # ilandan birebir alıntı
@@ -328,35 +329,38 @@ def test_cv_is_tailored():
     from cv_builder import build_cv, cv_text
     comp = build_cv(CV_JOBS[0])
     assert "ompliance" in comp["summary"] and "audit errors" in comp["summary"]
-    assert "1,000+ cases monthly" in comp["summary"] and "risk management" in comp["summary"]
+    assert "1,000+ products per month" in comp["summary"] and "risk management" in comp["summary"]
     # ilanı kopyalamaz: pozisyon/şirket adı ve ilan cümleleri CV metninde yok, ama PDF meta verisinde var
     text = cv_text(comp)
     assert "Junior Compliance Analyst" not in text and "Revolut" not in text
     assert "Monitor compliance KPIs" not in text and "Junior Compliance Analyst" in comp["keywords"]
     tr = build_cv(CV_JOBS[1])
-    assert tr["summary"].startswith("Native Turkish") and "error rates by over 90%" in tr["summary"]
+    assert tr["summary"].startswith("Native Turkish") and "Amazon" in tr["summary"]
     assert not re.search(r"[çğışöüÇĞİŞÖÜ]", cv_text(tr))                       # Türkçe ilanda da İngilizce CV
     dev = build_cv(CV_JOBS[2])
-    assert dev["skills"][0][1][:2] == ["Python", "JavaScript"]                  # ilanda geçenler öne
+    assert dev["skills"][0][1][:2] == ["Python (Basic)", "JavaScript"]          # ilanda geçenler öne
     assert sorted(dev["skills"][0][1]) == sorted(build_cv({})["skills"][0][1])  # hiçbiri silinmedi
 
 
 def test_cv_follows_new_cv():
-    """İlana özel CV, 4 Aralık CV'sinin içeriğine bağlı kalır; onaylı ek bilgiler yalnızca mektupta."""
+    """İlana özel CV, 31 Aralık CV'sinin (CV-Alperen-Simsek.pdf) içeriğine bağlı kalır."""
     from cv_builder import build_cv, cv_text
     for job in CV_JOBS:
         text = cv_text(build_cv(job))
-        for fact in ["5-10 minutes to 10-15 seconds", "1,000+ cases monthly", "400+ documents", "over 90%",
-                     "~2 h/week", "20+ service surveys", "GPA: 4.75/5.0", "used by 20+ peers", "Employee of the Month"]:
+        for fact in ["5-10 minutes to 10-15 seconds", "1,000+ products per month", "400+ documents",
+                     "10+ cross-functional", "20+ communication and customer service surveys", "GPA: 4.75/5.0",
+                     "99% keyword accuracy", "Employee of the Month", "Data Klub", "1,000+ daily housing listings",
+                     "AI Prompt Engineering", "Advanced (B2)", "Python (Pandas, NumPy)", "PowerPoint"]:
             assert fact in text, fact
-        for gone in ["Kotlin", "Android Studio", "Ace of Spades", "8%", "marketplace regulations", "SOP-based"]:
+        for gone in ["Kotlin", "Android Studio", "Ace of Spades", "OCR", "90%", "97.5%", "20+ peers", "~2 h/week",
+                     "C1", "600+", "280+", "SOP-based"]:
             assert gone not in text, gone
 
 
 CV_ANCHORS = {  # her varyantta birebir kalması gereken bilgiler
-    0: ["5-10 minutes to 10-15 seconds", "Employee of the Month (×2)"],
-    1: ["1,000+ cases monthly", "Python", "Power BI", "EMEA/US", "Root Cause Analysis", "5 Whys", "vendors"],
-    2: ["OCR translations", "4+ teams", "20+ cross-functional", "400+ documents", "over 90%"],
+    0: ["1,000+ products per month", "EMEA/US", "safety standards", "Amazon policies", "clients' and sellers'"],
+    1: ["Python", "Root Cause Analysis (5 Whys)", "recurring audit errors", "stakeholder and vendor"],
+    2: ["browser-based", "risks", "10+ cross-functional", "400+ documents", "Employee of the Month"],
 }
 
 
@@ -366,16 +370,18 @@ def test_every_cv_variant_keeps_facts_and_sounds_human():
     for i, variants in enumerate(P.CV_EXPERIENCE[0]["bullets"]):
         for v in variants:
             for a in CV_ANCHORS[i]:
-                assert a in v.replace("translation project", "translations").replace(
-                    "OCR translation", "OCR translations"), (a, v)
+                assert a in v, (a, v)
     for e in P.CV_EXPERIENCE + P.CV_VOLUNTEERING:
         for variants in e["bullets"]:
             nums = set(re.findall(r"\d+(?:[.,]\d+)?", variants[0]))
             for v in variants:
                 assert set(re.findall(r"\d+(?:[.,]\d+)?", v)) == nums, v
                 assert ai_style_issues(v, check_rhythm=False) == [], v
-    for v in P.CV_PROJECT:
-        assert "99%" in v and "97.5%" in v and "used by 20+ peers" in v
+    for p in P.CV_PROJECTS:
+        nums = set(re.findall(r"\d+(?:[.,]\d+)?", p["variants"][0]))
+        for v in p["variants"]:
+            assert set(re.findall(r"\d+(?:[.,]\d+)?", v)) == nums, v
+            assert ai_style_issues(v, check_rhythm=False) == [], v
     for v in P.EVIDENCE_FIRST:
         assert ai_style_issues(v, check_rhythm=False) == [], v
 
@@ -440,9 +446,10 @@ def test_cv_counter_persists(tmp_path, monkeypatch):
 def test_profile_matches_new_cv():
     import profile_data as P
     joined = " ".join(P.EVIDENCE_FIRST)
-    assert "EMEA and US marketplace regulations" in joined and "SOP-based sessions" in joined   # geri eklendi
+    assert "EMEA and US marketplace regulations" in joined and "Data Klub" in joined
     text = " ".join(P.EVIDENCE_FIRST + P.ACHIEVEMENTS + [P.SUMMARY, P.EDUCATION]).lower()
-    for gone in ["fastapi", "databricks", "etl", "90.96", "vizja", "kotlin", "ace of spades"]:  # yeni CV'de yok
+    for gone in ["ocr", "90%", "97.5", "20+ peers", "mentor", "c1", "power bi dashboards for", "vizja", "kotlin",
+                 "ace of spades"]:  # 31 Aralık CV'sinde yok
         assert gone not in text, gone
     assert len(P.ACHIEVEMENTS) == len(P.EVIDENCE_FIRST) == len(P.EVIDENCE_SHORT) == len(P.EVIDENCE_TAGS) \
         == len(P.ACHIEVEMENT_WEIGHTS)
